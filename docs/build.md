@@ -84,3 +84,24 @@ Its backup is `~/Applications/.linekey-replacement.xa5wfW/backup/Linekey.app`.
 
 A downloadable public release can be signed with Developer ID and notarized
 separately.
+
+## Publishing a release
+
+Releases attach an ad-hoc signed DMG from `go tool mygo build`. No Developer ID
+is configured, so the download is not notarized, macOS blocks the first launch,
+and the downloader approves it once in System Settings → Privacy & Security.
+Both READMEs describe that step. Every build has a new ad-hoc signature, so an
+update also needs its Accessibility grant made again.
+
+```sh
+go test -count=1 ./...
+go tool mygo build
+codesign --verify --deep --strict build/darwin-arm64/Linekey.app
+shasum -a 256 build/darwin-arm64/linekey-<version>-arm64.dmg
+git tag v<version> && git push origin v<version>
+gh release create v<version> --title "Linekey <version>" \
+  --notes-file <notes.md> build/darwin-arm64/linekey-<version>-arm64.dmg
+```
+
+Put the DMG checksum in the notes, then download the published asset again and
+compare `shasum -a 256` with it.

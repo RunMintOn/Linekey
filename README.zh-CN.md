@@ -85,19 +85,25 @@
 
 ### 前提条件
 
-macOS 12 或更高版本，Apple Silicon，Go 1.27.3 或更高版本，Git。
+macOS 12 或更高版本，Apple Silicon。
 
 ### 安装
 
-通过仓库页面的 **Code** 菜单获取源码，然后在源码目录运行以下命令。
+从[最新发布](https://github.com/RunMintOn/Linekey/releases/latest)下载 `linekey-<版本>-arm64.dmg`，打开后把 Linekey 拖到窗口里的「应用程序」文件夹。
+
+下载的安装包使用 ad-hoc 签名，没有公证，所以 macOS 会拦住首次启动。允许一次即可：
+
+1. 双击 Linekey，macOS 提示无法验证这个应用，应用不会打开。关掉提示。
+2. 打开「系统设置 → 隐私与安全性」，在「安全性」区域点 Linekey 旁边的「仍要打开」。
+3. 输入密码，再点「打开」。
+
+之后再启动不需要重复允许。每个版本的 ad-hoc 签名都不同，升级后的首次启动还要再允许一次。macOS 也会把升级当成一个新应用，所以升级后要重做下面的辅助功能授权，先从列表里删掉旧的 Linekey 条目。
+
+如果 macOS 提示应用已损坏，先清除下载隔离标记再打开。
 
 ```bash
-go mod download
-go tool mygo build -skip-dmg
-open build/darwin-arm64/Linekey.app
+xattr -dr com.apple.quarantine /Applications/Linekey.app
 ```
-
-生成 DMG 时去掉 `-skip-dmg`，把 `.app` 拖进「应用程序」即可安装。
 
 首次跨应用插入前，在「系统设置 → 隐私与安全性 → 辅助功能」中允许 Linekey。它使用独立应用标识 `local.caret.desktop`，其他应用的授权不会自动继承。
 

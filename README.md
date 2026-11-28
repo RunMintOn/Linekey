@@ -85,19 +85,25 @@ Write a placeholder in a snippet and it resolves when you insert it.
 
 ### Requirements
 
-macOS 12 or later, Apple Silicon, Go 1.27.3 or later, Git.
+macOS 12 or later, Apple Silicon.
 
 ### Install
 
-Get the source using the **Code** menu on this repository page, then run these commands from the source directory:
+Download `linekey-<version>-arm64.dmg` from the [latest release](https://github.com/RunMintOn/Linekey/releases/latest), open it, and drag Linekey onto the Applications folder in the window.
+
+The download carries an ad-hoc signature and no notarization, so macOS blocks the first launch. Approve it once:
+
+1. Double-click Linekey. macOS reports that it cannot verify the app, and the app does not open. Dismiss the dialog.
+2. Open System Settings → Privacy & Security, scroll to Security, and click **Open Anyway** next to Linekey.
+3. Enter your password, then confirm **Open**.
+
+Later launches need no approval. Each version has a new ad-hoc signature, so the first launch after an update asks again, and macOS treats the update as a new app. Repeat the Accessibility step below after updating, removing the old Linekey entry from the list first.
+
+If macOS instead reports that the app is damaged, clear the download quarantine flag and open it again:
 
 ```bash
-go mod download
-go tool mygo build -skip-dmg
-open build/darwin-arm64/Linekey.app
+xattr -dr com.apple.quarantine /Applications/Linekey.app
 ```
-
-Drop `-skip-dmg` to build a DMG as well, then drag the `.app` into Applications.
 
 Linekey needs Accessibility permission before it can paste into another app. Allow it in System Settings → Privacy & Security → Accessibility. It uses its own bundle identifier `local.caret.desktop`, so permission granted to other apps does not carry over.
 
