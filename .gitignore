@@ -2,3 +2,5 @@
 __pycache__/
 build/
 /caret
+/scripts/readme/node_modules/
+/HANDOFF.md

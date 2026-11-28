@@ -1,0 +1,279 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Panel · fields and states</title>
+<meta name="color-scheme" content="dark light">
+<style>
+  :root {
+    --page: #0b0c0d; --page-text: #e9eaec; --page-muted: #8f959b; --page-line: #23262a;
+    font-family: -apple-system, "SF Pro Text", "PingFang SC", "Noto Sans SC", sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; }
+  body {
+    background: var(--page); color: var(--page-text);
+    font-size: 14px; line-height: 1.7; -webkit-font-smoothing: antialiased;
+    padding: 40px 24px 80px;
+  }
+  .wrap { max-width: 820px; margin: 0 auto; }
+  .top { display: flex; align-items: flex-end; justify-content: space-between; gap: 20px; }
+  h1 { font-size: 21px; font-weight: 600; letter-spacing: -0.01em; }
+  .lede { color: var(--page-muted); font-size: 13px; margin-top: 5px; }
+  .toggle { display: inline-flex; padding: 3px; border-radius: 999px; background: #16181b; border: 1px solid var(--page-line); flex: none; }
+  .toggle button { font: inherit; font-size: 12px; color: var(--page-muted); background: none; border: 0; padding: 4px 12px; border-radius: 999px; cursor: pointer; }
+  .toggle button[aria-pressed="true"] { background: #2c3036; color: #fff; }
+
+  section { margin-top: 42px; }
+  .head { display: flex; align-items: baseline; gap: 10px; margin-bottom: 4px; }
+  .head h2 { font-size: 16px; font-weight: 600; }
+  .head .meta { font-size: 11.5px; color: var(--page-muted); }
+  .note { color: var(--page-muted); font-size: 13px; margin-bottom: 14px; max-width: 78ch; }
+
+  .panel {
+    --base: #15141a; --surface: #1c1a21; --lift: #26232b; --text: #efece6; --muted: #9b958a;
+    --accent: #d05a43; --line: rgba(255,255,255,.07);
+    border-radius: 14px; overflow: hidden; position: relative; display: flex; flex-direction: column;
+    box-shadow: 0 22px 50px rgba(0,0,0,.5);
+    background: var(--base); color: var(--text);
+  }
+  body[data-mode="light"] .panel {
+    --base: #f6f3ea; --surface: #fdfbf6; --lift: #ffffff; --text: #23222a; --muted: #7d786f;
+    --accent: #b8432c; --line: rgba(35,30,20,.09);
+    box-shadow: 0 18px 40px rgba(70,58,40,.16);
+  }
+  .panel input, .panel textarea, .panel select {
+    font: inherit; color: inherit; background: none; border: 0; outline: 0; width: 100%;
+    appearance: none;
+  }
+  .panel input::placeholder, .panel textarea::placeholder { color: var(--muted); }
+
+  /* fields */
+  .fields { flex: 1; padding: 22px 26px 6px; display: flex; flex-direction: column; gap: 16px; overflow: hidden; }
+  .field label { display: block; font-size: 10.5px; letter-spacing: 0.09em; text-transform: uppercase; color: var(--muted); margin-bottom: 6px; }
+  .control {
+    background: var(--surface); border-radius: 9px; padding: 9px 12px; font-size: 13.5px;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .control.focused { background: var(--lift); box-shadow: 0 0 0 1px var(--line) inset, 0 6px 16px rgba(0,0,0,.3); }
+  body[data-mode="light"] .control.focused { box-shadow: 0 0 0 1px var(--line) inset, 0 6px 16px rgba(70,58,40,.12); }
+  .control textarea { resize: none; height: 62px; line-height: 1.6; }
+  .control .caret { color: var(--muted); font-size: 10px; flex: none; }
+  .title-row { padding: 20px 26px 4px; }
+  .title-row h3 { font-size: 18px; font-weight: 600; letter-spacing: -0.01em; }
+  .title-row .sub { font-size: 11.5px; color: var(--muted); margin-top: 3px; }
+
+  /* footer, keycap style */
+  .footline { flex: none; display: flex; align-items: center; padding: 10px 18px 12px; font-size: 11px; color: var(--muted); gap: 12px; }
+  .footline .spacer { flex: 1; }
+  .footgroup { display: flex; align-items: center; gap: 12px; }
+  .footitem { display: inline-flex; align-items: center; gap: 7px; cursor: pointer; }
+  .footitem:hover { color: var(--text); }
+  .footitem .k {
+    display: inline-flex; align-items: center; justify-content: center; min-width: 20px; height: 18px;
+    padding: 0 5px; border-radius: 4px; border: 1px solid var(--line);
+    background: color-mix(in oklab, var(--text) 5%, transparent); font-size: 10.5px;
+  }
+  .footitem:hover .k { color: var(--text); }
+  .footitem.primary .k { border-color: color-mix(in oklab, var(--accent) 45%, transparent); color: var(--accent); }
+  .footitem.primary { color: var(--accent); }
+  .footitem.disabled { opacity: .45; pointer-events: none; }
+
+  /* list states */
+  .liststate { flex: 1; display: flex; align-items: center; justify-content: center; padding: 30px; }
+  .emptybox { text-align: center; }
+  .emptybox .q { font-size: 13px; color: var(--text); margin-bottom: 4px; }
+  .emptybox .hint { font-size: 12px; color: var(--muted); }
+  .searchbar { padding: 21px 26px 12px; display: flex; align-items: center; gap: 12px; }
+  .searchbar .count { font-size: 11px; color: var(--muted); white-space: nowrap; flex: none; }
+  .searchbar input { font-size: 19px; font-weight: 500; letter-spacing: -0.008em; }
+  .status { color: var(--accent); }
+  .row { height: 40px; padding: 0 26px; display: flex; align-items: center; gap: 10px; }
+  .row .t { font-size: 13.5px; font-weight: 600; flex: none; }
+  .row .p { font-size: 11.5px; color: var(--muted); flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  .toast {
+    position: absolute; left: 50%; bottom: 22px; transform: translate(-50%, 6px);
+    background: #2c3036; color: #fff; font-size: 12px; padding: 7px 14px; border-radius: 999px;
+    opacity: 0; pointer-events: none; transition: opacity 140ms ease-out, transform 140ms ease-out;
+  }
+  body[data-mode="light"] .toast { background: #23222a; }
+  .toast.show { opacity: 1; transform: translate(-50%, 0); }
+</style>
+
+<div class="wrap">
+  <div class="top">
+    <div>
+      <h1>Fields and states</h1>
+      <div class="lede">表单两种回车行为，加三个小状态。都用 B 的画布与键帽底部。</div>
+    </div>
+    <div class="toggle">
+      <button id="dark" aria-pressed="true">Dark</button>
+      <button id="light" aria-pressed="false">Light</button>
+    </div>
+  </div>
+
+  <section>
+    <div class="head"><h2>1 · 回车即插入</h2><span class="meta">760×520 · any field submits</span></div>
+    <p class="note">在任何一格按回车都直接插入。打完第一个字段手就不用移动，但字段没填完也会被插出去。</p>
+    <div class="panel" id="formA" style="height:486px">
+      <div class="title-row">
+        <h3>Interview questions</h3>
+        <div class="sub">3 fields · this snippet asks for input</div>
+      </div>
+      <div class="fields">
+        <div class="field">
+          <label>Name</label>
+          <div class="control"><input data-field placeholder="Lin" autocomplete="off"></div>
+        </div>
+        <div class="field">
+          <label>Tone</label>
+          <div class="control"><span data-select>直接</span><span class="caret">▾</span></div>
+        </div>
+        <div class="field">
+          <label>Notes</label>
+          <div class="control"><textarea data-field placeholder="Keep this short"></textarea></div>
+        </div>
+      </div>
+      <div class="footline">
+        <div class="footgroup"><span class="footitem" data-act="back"><span class="k">esc</span>Back</span></div>
+        <span class="spacer"></span>
+        <div class="footgroup"><span class="footitem primary" data-act="insert"><span class="k">↵</span>Insert from any field</span></div>
+      </div>
+      <div class="toast" data-toast role="status"></div>
+    </div>
+  </section>
+
+  <section>
+    <div class="head"><h2>2 · 回车走下一个字段</h2><span class="meta">760×520 · last field submits</span></div>
+    <p class="note">回车把光标推到下一格，最后一格回车才插入。<span data-cmd>⌘↵</span> 任何时候直接插入，esc 返回列表。</p>
+    <div class="panel" id="formB" style="height:486px">
+      <div class="title-row">
+        <h3>Interview questions</h3>
+        <div class="sub">3 fields · this snippet asks for input</div>
+      </div>
+      <div class="fields">
+        <div class="field">
+          <label>Name</label>
+          <div class="control"><input data-field placeholder="Lin" autocomplete="off"></div>
+        </div>
+        <div class="field">
+          <label>Tone</label>
+          <div class="control"><span data-select>直接</span><span class="caret">▾</span></div>
+        </div>
+        <div class="field">
+          <label>Notes</label>
+          <div class="control"><textarea data-field placeholder="Keep this short"></textarea></div>
+        </div>
+      </div>
+      <div class="footline">
+        <div class="footgroup"><span class="footitem" data-act="back"><span class="k">esc</span>Back</span></div>
+        <span class="spacer"></span>
+        <div class="footgroup">
+          <span class="footitem" data-act="next"><span class="k">↵</span>Next field</span>
+          <span class="footitem primary" data-act="insert"><span class="k">⌘↵</span>Insert</span>
+        </div>
+      </div>
+      <div class="toast" data-toast role="status"></div>
+    </div>
+  </section>
+
+  <section>
+    <div class="head"><h2>3 · 空结果</h2><span class="meta">760×420</span></div>
+    <div class="panel" style="height:420px">
+      <div class="searchbar"><input value="zzzz" autocomplete="off"><span class="count">0 results</span></div>
+      <div class="liststate">
+        <div class="emptybox">
+          <div class="q">No snippets match “zzzz”</div>
+          <div class="hint">Try fewer characters, or clear the search</div>
+        </div>
+      </div>
+      <div class="footline">
+        <div class="footgroup"><span class="footitem"><span class="k">esc</span>Clear search</span></div>
+        <span class="spacer"></span>
+        <div class="footgroup"><span class="footitem"><span class="k">⌘N</span>New</span></div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="head"><h2>4 · 失败提示</h2><span class="meta">760×420</span></div>
+    <p class="note">粘贴失败，通常是辅助功能权限没开。状态字变成强调色，且给出一条能直接去开的路径。</p>
+    <div class="panel" style="height:420px">
+      <div class="searchbar"><input placeholder="Search snippets" autocomplete="off"></div>
+      <div style="flex:1;padding:0 12px">
+        <div class="row"><span class="t">Interview questions</span><span class="p">Ask me the five hardest questions about this plan…</span></div>
+        <div class="row"><span class="t">Summarize thread</span><span class="p">Condense this thread into decisions made…</span></div>
+        <div class="row"><span class="t">Release notes</span><span class="p">Group the changes into fixes, improvements and breaking changes…</span></div>
+      </div>
+      <div class="footline" style="border-top:1px solid var(--line)">
+        <div class="footgroup"><span class="status"><b style="font-weight:600">Couldn’t paste.</b> <span style="color:var(--muted)">Grant Accessibility in System Settings</span></span></div>
+        <span class="spacer"></span>
+        <div class="footgroup"><span class="footitem"><span class="k">↗</span>Open Settings</span></div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="head"><h2>5 · 插入中</h2><span class="meta">760×420</span></div>
+    <p class="note">插入的那一下，底部换成一个进行中的状态，插入动作短暂禁用，防止连按两次插两遍。</p>
+    <div class="panel" style="height:420px">
+      <div class="searchbar"><input placeholder="Search snippets" autocomplete="off"></div>
+      <div style="flex:1;padding:0 12px">
+        <div class="row"><span class="t">Interview questions</span><span class="p">Ask me the five hardest questions about this plan…</span></div>
+        <div class="row"><span class="t">Summarize thread</span><span class="p">Condense this thread into decisions made…</span></div>
+      </div>
+      <div class="footline" style="border-top:1px solid var(--line)">
+        <div class="footgroup"><span>Inserting…</span></div>
+        <span class="spacer"></span>
+        <div class="footgroup"><span class="footitem disabled primary"><span class="k">↵</span>Insert</span></div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<script>
+  function toastIn(root, text) {
+    const el = root.querySelector('[data-toast]');
+    el.textContent = text;
+    el.classList.add('show');
+    clearTimeout(el._t);
+    el._t = setTimeout(() => el.classList.remove('show'), 1500);
+  }
+
+  document.querySelectorAll('.panel input, .panel textarea').forEach((el) => {
+    el.addEventListener('focus', () => el.closest('.control').classList.add('focused'));
+    el.addEventListener('blur', () => el.closest('.control').classList.remove('focused'));
+  });
+
+  // Form A: Enter anywhere inserts
+  const a = document.getElementById('formA');
+  a.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') { e.preventDefault(); toastIn(a, 'Inserted · fields as typed'); }
+    if (e.key === 'Escape') { e.preventDefault(); toastIn(a, 'Back to the list'); }
+  });
+
+  // Form B: Enter walks the fields, the last one inserts, ⌘↵ inserts anywhere
+  const b = document.getElementById('formB');
+  const bFields = [...b.querySelectorAll('[data-field]')];
+  b.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && e.metaKey) { e.preventDefault(); toastIn(b, 'Inserted'); return; }
+    if (e.key === 'Escape') { e.preventDefault(); toastIn(b, 'Back to the list'); return; }
+    if (e.key !== 'Enter') return;
+    e.preventDefault();
+    const i = bFields.indexOf(e.target);
+    if (i === -1) return;
+    if (i === bFields.length - 1) toastIn(b, 'Inserted from the last field');
+    else bFields[i + 1].focus();
+  });
+
+  const dark = document.getElementById('dark');
+  const light = document.getElementById('light');
+  function setMode(m) {
+    document.body.dataset.mode = m;
+    dark.setAttribute('aria-pressed', String(m === 'dark'));
+    light.setAttribute('aria-pressed', String(m === 'light'));
+  }
+  dark.addEventListener('click', () => setMode('dark'));
+  light.addEventListener('click', () => setMode('light'));
+  setMode('dark');
+</script>
+</html>

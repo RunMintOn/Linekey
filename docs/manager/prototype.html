@@ -1,0 +1,928 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light" data-skeleton="A" data-size="1360" data-view="edit" data-mode="original">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>管理窗口 redesign · Text Snippets</title>
+<style>
+:root{
+  --sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Helvetica Neue", sans-serif;
+  --mono: ui-monospace, "SF Mono", Menlo, monospace;
+}
+html[data-theme="light"]{
+  --canvas:#f3efe4; --paper:#fffdf7; --lift:#ffffff;
+  --text:#23222a; --muted:#7d786f;
+  --sunk: rgba(35,30,20,.055);
+  --hair: rgba(35,30,20,.09);
+  --hover: rgba(35,30,20,.04);
+  --sel: rgba(35,30,20,.075);
+  --accent:#b8432c; --accent-soft: rgba(184,67,44,.10);
+  --winline: rgba(35,30,20,.14);
+  --shadow: 0 24px 60px -18px rgba(48,38,24,.32), 0 2px 6px rgba(48,38,24,.07);
+  --shell:#e9e6df; --shellText:#23222a; --shellMuted:#6f6a62;
+}
+html[data-theme="dark"]{
+  --canvas:#15141a; --paper:#211e27; --lift:#2a2731;
+  --text:#efece6; --muted:#9b958a;
+  --sunk: rgba(255,255,255,.058);
+  --hair: rgba(255,255,255,.08);
+  --hover: rgba(255,255,255,.045);
+  --sel: rgba(255,255,255,.078);
+  --accent:#d05a43; --accent-soft: rgba(208,90,67,.14);
+  --winline: rgba(255,255,255,.13);
+  --shadow: 0 30px 70px -20px rgba(0,0,0,.75), 0 2px 8px rgba(0,0,0,.4);
+  --shell:#09090c; --shellText:#efece6; --shellMuted:#918d85;
+}
+html[data-size="1360"]{ --w:1360px; --h:860px; }
+html[data-size="1080"]{ --w:1080px; --h:600px; }
+
+*{ box-sizing:border-box; margin:0; padding:0; }
+body{
+  font-family:var(--sans); background:var(--shell); color:var(--shellText);
+  -webkit-font-smoothing:antialiased; text-rendering:optimizeLegibility;
+}
+button{ font:inherit; color:inherit; background:none; border:0; cursor:pointer; }
+::-webkit-scrollbar{ width:0; height:0; }
+a{ color:inherit; text-decoration:none; }
+
+/* ─── shell ─────────────────────────────────────────────── */
+.bar{
+  position:sticky; top:0; z-index:30; display:flex; align-items:center; flex-wrap:wrap;
+  gap:12px 20px; padding:9px 22px; background:var(--shell);
+  border-bottom:1px solid var(--hair);
+}
+.brand{ font-size:13px; font-weight:600; letter-spacing:.005em; white-space:nowrap; }
+.brand small{ margin-left:9px; font-size:11.5px; font-weight:400; color:var(--shellMuted); }
+.groups{ display:flex; align-items:center; flex-wrap:wrap; gap:12px 18px; margin-left:auto; }
+.group{ display:flex; align-items:center; gap:8px; }
+.glabel{ font-size:9px; font-weight:600; letter-spacing:.11em; text-transform:uppercase; color:var(--shellMuted); }
+.sg{ display:flex; gap:2px; padding:2px; border-radius:8px; background:var(--sunk); }
+html[data-theme="dark"] .sg{ background:rgba(255,255,255,.055); }
+.sg button{
+  font-size:11.5px; padding:4px 10px; border-radius:6px; color:var(--shellMuted);
+  transition: background .12s ease, color .12s ease;
+}
+.sg button:hover{ color:var(--shellText); }
+.sg button[aria-pressed="true"]{ background:var(--paper); color:var(--shellText); font-weight:500; }
+html[data-theme="dark"] .sg button[aria-pressed="true"]{ background:#2b2833; }
+
+.stage{
+  display:flex; justify-content:center; align-items:center; padding:22px;
+  min-height:calc(100vh - 210px); overflow:hidden;
+}
+.frame{
+  width:var(--w); height:calc(var(--h) + 30px); flex:0 0 auto;
+  border-radius:11px; overflow:hidden; background:var(--canvas);
+  border:1px solid var(--winline); box-shadow:var(--shadow);
+  transform-origin: center center; position:relative;
+}
+.caption{ padding:4px 24px 46px; display:flex; justify-content:center; }
+.caption p{
+  max-width:820px; font-size:12px; line-height:1.7; color:var(--shellMuted);
+}
+.caption b{ color:var(--shellText); font-weight:600; }
+
+/* ─── window chrome ─────────────────────────────────────── */
+.titlebar{ height:30px; display:flex; align-items:center; padding:0 13px; position:relative; }
+.dots{ display:flex; gap:6px; }
+.dot{ width:10px; height:10px; border-radius:50%; background:rgba(35,30,20,.15); }
+html[data-theme="dark"] .dot{ background:rgba(255,255,255,.17); }
+.wintitle{
+  position:absolute; left:0; right:0; text-align:center; font-size:11px;
+  color:var(--muted); pointer-events:none;
+}
+.win{ display:flex; height:var(--h); }
+
+/* ─── sidebar ───────────────────────────────────────────── */
+.side{
+  width:176px; flex:0 0 176px; display:flex; flex-direction:column;
+  padding:6px 9px 9px; gap:1px; overflow:hidden;
+}
+.nav{
+  display:flex; align-items:center; gap:7px; height:26px; padding:0 8px;
+  border-radius:6px; font-size:12.5px; color:var(--text);
+  transition: background .12s ease; flex:0 0 auto;
+}
+.nav span:first-of-type{ overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
+.nav:hover{ background:var(--hover); }
+.nav[aria-current]{ background:var(--sel); font-weight:600; }
+.count{ margin-left:auto; font-size:10px; color:var(--muted); font-variant-numeric:tabular-nums; letter-spacing:.01em; }
+.sec{
+  display:flex; align-items:center; height:22px; margin-top:11px; padding:0 8px;
+  font-size:9px; font-weight:600; letter-spacing:.11em; text-transform:uppercase; color:var(--muted);
+  flex:0 0 auto;
+}
+.sec .plus{ margin-left:auto; font-size:13px; line-height:1; color:var(--muted); padding:0 2px; border-radius:4px; }
+.sec .plus:hover{ background:var(--sunk); color:var(--text); }
+.sdot{ width:7px; height:7px; border-radius:50%; flex:0 0 auto; color:var(--muted); border:1.2px solid currentColor; }
+.sdot.stable{ background:currentColor; }
+.sdot.iterating{ background:linear-gradient(90deg, currentColor 50%, transparent 50%); }
+.sdot.archived{ opacity:.5; }
+.sidefoot{ margin-top:auto; padding-top:12px; display:flex; flex-direction:column; gap:1px; }
+.sidefoot kbd{ margin-left:auto; }
+
+kbd{
+  font-family:var(--sans); font-size:10px; line-height:1; min-width:18px; height:18px;
+  display:inline-flex; align-items:center; justify-content:center; padding:0 4px;
+  border-radius:4px; background:var(--sunk); color:var(--muted);
+  box-shadow:inset 0 0 0 1px var(--hair);
+}
+
+/* ─── list column ───────────────────────────────────────── */
+.listcol{ width:252px; flex:0 0 252px; display:flex; flex-direction:column; overflow:hidden; }
+.lhead{ padding:6px 12px 8px; display:flex; flex-direction:column; gap:8px; flex:0 0 auto; }
+.lhead .top{ display:flex; align-items:center; gap:8px; height:26px; }
+.lhead h2{ font-size:13px; font-weight:600; letter-spacing:-.005em; flex:1; min-width:0; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
+.newbtn{ font-size:11.5px; font-weight:600; color:var(--accent); padding:3px 6px; border-radius:5px; white-space:nowrap; }
+.newbtn:hover{ background:var(--accent-soft); }
+.search{
+  display:flex; align-items:center; gap:7px; height:28px; padding:0 9px;
+  border-radius:7px; background:var(--sunk); color:var(--muted); font-size:11.5px;
+}
+.search svg{ flex:0 0 auto; opacity:.75; }
+.sortrow{ display:flex; align-items:center; gap:4px; padding:0 2px; font-size:10.5px; color:var(--muted); }
+.rows{ flex:1; min-height:0; overflow:hidden; padding:0 8px; display:flex; flex-direction:column; gap:1px; }
+.row{ flex:0 0 auto; padding:6px 9px 7px; border-radius:7px; display:flex; flex-direction:column; gap:2px; transition:background .12s ease; }
+.row:hover{ background:var(--hover); }
+.row[aria-selected="true"]{ background:var(--sel); }
+.row .t{ font-size:12.5px; font-weight:600; letter-spacing:-.004em; color:var(--text); opacity:.9; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.row[aria-selected="true"] .t{ opacity:1; }
+.row .m{ display:flex; align-items:center; gap:5px; font-size:10.5px; color:var(--muted); white-space:nowrap; overflow:hidden; }
+.row .m i{ font-style:normal; opacity:.4; }
+.lfoot{ padding:9px 14px 10px; font-size:10.5px; color:var(--muted); flex:0 0 auto; }
+
+/* ─── sheet + properties ────────────────────────────────── */
+.mainwrap{ flex:1; min-width:0; display:flex; padding:8px; gap:12px; overflow:hidden; }
+.sheet{
+  flex:1; min-width:0; display:flex; flex-direction:column; overflow:hidden;
+  background:var(--paper); border-radius:9px; box-shadow:inset 0 0 0 1px var(--hair);
+}
+.v{ display:none; flex-direction:column; min-height:0; flex:1; }
+
+.shead{ display:flex; align-items:flex-start; gap:12px; padding:15px 18px 11px; flex:0 0 auto; }
+.ptitle{
+  font-size:20px; font-weight:600; letter-spacing:-.014em; line-height:1.25; flex:1; min-width:0;
+  padding:1px 5px; margin:-1px -5px; border-radius:5px; overflow:hidden; white-space:nowrap; text-overflow:ellipsis;
+}
+.ptitle:hover{ background:var(--hover); }
+.savestate{ font-size:10px; color:var(--muted); padding-top:7px; white-space:nowrap; letter-spacing:.01em; }
+
+.propstrip{ display:none; align-items:center; gap:6px; padding:0 18px 9px; flex:0 0 auto; }
+html[data-skeleton="B"] .propstrip{ display:flex; }
+.chip{
+  display:inline-flex; align-items:center; gap:6px; height:25px; padding:0 8px;
+  border-radius:6px; background:var(--sunk); font-size:11.5px; color:var(--text); white-space:nowrap;
+}
+.chip:hover{ background:var(--lift); box-shadow:inset 0 0 0 1px var(--hair); }
+.chip .cl{ color:var(--muted); font-size:10px; }
+.chip .chev{ color:var(--muted); font-size:8px; }
+.grow{ flex:1; }
+.details[aria-expanded="true"]{ background:var(--lift); box-shadow:inset 0 0 0 1px var(--hair); }
+
+.detailsbody{ display:none; padding:2px 18px 10px; gap:14px; flex:0 0 auto; }
+html[data-skeleton="B"] .detailsbody[data-open="1"]{ display:flex; }
+.dfield{ display:flex; flex-direction:column; gap:5px; }
+.dfield .plabel{ padding:0; }
+.dnote{
+  height:62px; border-radius:6px; background:var(--sunk); padding:7px 9px;
+  font-size:11.5px; line-height:1.5; color:var(--text); overflow:hidden;
+}
+.dmeta{ display:flex; flex-direction:column; gap:4px; font-size:10.5px; color:var(--muted); min-width:132px; }
+.dmeta b{ color:var(--text); font-weight:500; font-variant-numeric:tabular-nums; }
+.dmeta div{ display:flex; gap:8px; }
+.dmeta div span:first-child{ flex:1; }
+.dactions{ display:flex; flex-direction:column; gap:2px; align-items:flex-start; }
+
+.sbar{ display:flex; align-items:center; gap:10px; padding:0 18px 10px; flex:0 0 auto; overflow:hidden; }
+.seg2{ display:flex; gap:2px; padding:2px; border-radius:7px; background:var(--sunk); flex:0 0 auto; }
+.seg2 button{ font-size:11px; padding:3px 9px; border-radius:5px; color:var(--muted); transition:background .12s ease, color .12s ease; }
+.seg2 button:hover{ color:var(--text); }
+.seg2 button[aria-pressed="true"]{ background:var(--paper); color:var(--text); font-weight:500; box-shadow:0 1px 2px rgba(35,30,20,.07); }
+html[data-theme="dark"] .seg2 button[aria-pressed="true"]{ background:var(--lift); box-shadow:none; }
+.tbtn{ font-size:11px; color:var(--muted); padding:4px 7px; border-radius:5px; white-space:nowrap; }
+.tbtn:hover{ background:var(--sunk); color:var(--text); }
+.tbtn[aria-pressed="true"]{ color:var(--text); background:var(--sunk); }
+
+.stale{
+  display:none; align-items:center; gap:8px; margin:0 18px 9px; padding:5px 9px;
+  border-radius:6px; background:var(--accent-soft); font-size:10.5px; color:var(--accent); flex:0 0 auto;
+}
+.stale .tbtn{ color:var(--accent); font-weight:600; padding:1px 4px; }
+html[data-mode="parallel"] .stale, html[data-mode="chinese"] .stale{ display:flex; }
+
+.body{ flex:1; min-height:0; display:flex; overflow:hidden; padding:2px 0 0; }
+.body[data-mode="original"][data-preview="0"] .p-original,
+.body[data-mode="original"][data-preview="1"] .p-preview,
+.body[data-mode="chinese"] .p-chinese{ display:block; }
+.body[data-mode="parallel"] .p-parallel{ display:flex; }
+.pane{ display:none; flex:1; min-width:0; overflow:hidden; padding:6px 18px 10px; }
+.p-parallel .pane{ display:block; padding:4px 18px 10px; }
+.panehead{ font-size:9px; font-weight:600; letter-spacing:.11em; text-transform:uppercase; color:var(--muted); padding:2px 0 9px; }
+
+.src{ font-family:var(--mono); font-size:12.5px; line-height:1.85; color:var(--text); }
+.srcline{ display:flex; gap:15px; }
+.srcline .ln{ flex:0 0 16px; text-align:right; font-size:10.5px; line-height:1.95; color:var(--muted); opacity:.42; user-select:none; }
+.srcline .cd{ flex:1; min-width:0; white-space:pre-wrap; }
+.h{ font-weight:700; }
+.tok{ color:var(--accent); }
+.prose{ font-size:12.5px; line-height:1.8; color:var(--text); }
+.prose p{ margin:0 0 11px; }
+.prose p:last-child{ margin:0; }
+.prose h3{ font-size:14px; font-weight:650; letter-spacing:-.008em; margin:0 0 10px; }
+.prose ul{ margin:0 0 11px; padding-left:16px; }
+.prose li{ margin:0 0 3px; }
+.p-parallel{ padding:2px 0 0; }
+.vrule{ width:1px; flex:0 0 1px; background:var(--hair); margin:2px 0 8px; }
+
+.sfoot{
+  display:flex; align-items:center; gap:10px; padding:8px 18px; flex:0 0 auto;
+  border-top:1px solid var(--hair); font-size:10.5px; color:var(--muted);
+}
+
+/* properties column (skeleton A) */
+html[data-skeleton="A"] .props{ display:flex; }
+html[data-skeleton="B"] .props{ display:none; }
+.props{
+  width:198px; flex:0 0 198px; flex-direction:column; gap:10px;
+  padding:17px 2px 4px 0; overflow:hidden; display:none;
+}
+.props .ph{ font-size:12.5px; font-weight:600; padding:0 4px 2px; letter-spacing:-.004em; }
+.prow{
+  display:flex; align-items:center; gap:8px; height:27px; padding:0 8px;
+  border-radius:6px; background:var(--sunk); font-size:11.5px; color:var(--text);
+}
+.prow .pl{ color:var(--muted); font-size:10.5px; }
+.prow .pv{ margin-left:auto; }
+.prow .chev{ font-size:8px; color:var(--muted); }
+.prow:hover{ background:var(--lift); box-shadow:inset 0 0 0 1px var(--hair); }
+.plabel{ font-size:9px; font-weight:600; letter-spacing:.11em; text-transform:uppercase; color:var(--muted); padding:0 4px; }
+.pbox{
+  border-radius:6px; background:var(--sunk); padding:7px 9px; font-size:11.5px; line-height:1.5;
+  color:var(--text); min-height:62px;
+}
+.pstack{ display:flex; flex-direction:column; gap:3px; font-size:10.5px; color:var(--muted); padding:0 4px; }
+.pstack div{ display:flex; gap:8px; }
+.pstack b{ margin-left:auto; color:var(--text); font-weight:500; font-variant-numeric:tabular-nums; }
+.pfoot{ display:flex; flex-direction:column; gap:1px; align-items:flex-start; }
+.pfoot .tbtn{ padding:4px 6px; margin-left:-6px; }
+.danger{ color:var(--accent); }
+
+/* ─── pages ─────────────────────────────────────────────── */
+.page{ padding:20px 22px 18px; gap:13px; overflow:hidden; }
+.pagehead, .pagemeta, .grouplabel, .bars, .ranklist, .settingsbox, .docbody{ max-width:700px; }
+.pagehead{ display:flex; align-items:flex-start; gap:12px; flex:0 0 auto; }
+.page h1{ font-size:20px; font-weight:600; letter-spacing:-.014em; flex:1; }
+.pagemeta{ font-size:11.5px; color:var(--muted); margin-top:-6px; }
+.back{ font-size:11.5px; color:var(--muted); display:inline-flex; align-items:center; gap:5px; padding:3px 6px; border-radius:5px; margin-left:-6px; align-self:flex-start; }
+.back:hover{ background:var(--sunk); color:var(--text); }
+
+.bars{ display:flex; flex-direction:column; gap:9px; flex:0 0 auto; }
+.barrows{ display:grid; grid-template-columns:180px 1fr 40px; align-items:center; gap:12px; }
+.barrow{ display:block; height:6px; border-radius:3px; background:var(--sunk); overflow:hidden; }
+.barfill{ display:block; height:6px; border-radius:3px; background:var(--accent); opacity:.84; }
+.barname{ font-size:11.5px; color:var(--text); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.barnum{ font-size:11px; color:var(--muted); font-variant-numeric:tabular-nums; text-align:right; }
+.grouplabel{ font-size:9px; font-weight:600; letter-spacing:.11em; text-transform:uppercase; color:var(--muted); margin-top:4px; }
+.ranklist{ display:flex; flex-direction:column; gap:1px; overflow:hidden; }
+.rankrow{ flex:0 0 auto; display:grid; grid-template-columns:30px 1fr 44px; align-items:center; gap:10px; height:27px; padding:0 8px; border-radius:6px; }
+.rankrow:hover{ background:var(--hover); }
+.rankrow .i{ font-size:10.5px; color:var(--muted); font-variant-numeric:tabular-nums; }
+.rankrow .n{ font-size:12px; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
+.rankrow .c{ font-size:11px; color:var(--muted); text-align:right; font-variant-numeric:tabular-nums; }
+
+/* skills */
+.skills{ display:flex; flex:1; min-height:0; }
+.skilllist{ width:246px; flex:0 0 246px; display:flex; flex-direction:column; padding:0 12px; overflow:hidden; }
+.skillitem{ flex:0 0 auto; display:flex; align-items:center; gap:8px; padding:6px 8px; border-radius:6px; }
+.skillitem:hover{ background:var(--hover); }
+.skillitem[aria-selected="true"]{ background:var(--sel); }
+.cb{ width:13px; height:13px; border-radius:3.5px; flex:0 0 auto; box-shadow:inset 0 0 0 1.2px rgba(35,30,20,.28); }
+html[data-theme="dark"] .cb{ box-shadow:inset 0 0 0 1.2px rgba(255,255,255,.26); }
+.cb.on{ background:var(--accent); box-shadow:none; position:relative; }
+.cb.on::after{ content:""; position:absolute; left:3.5px; top:2.5px; width:6px; height:3.5px; border-left:1.6px solid #fff; border-bottom:1.6px solid #fff; transform:rotate(-45deg); }
+.skillmeta{ display:flex; flex-direction:column; gap:2px; min-width:0; flex:1; }
+.skillname{ font-size:12px; font-weight:500; }
+.skillitem[aria-selected="true"] .skillname{ font-weight:600; }
+.skilldesc{ font-size:10.5px; color:var(--muted); overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
+.skillsrc{ flex:1; min-width:0; display:flex; flex-direction:column; box-shadow:inset 1px 0 0 var(--hair); padding-left:18px; overflow:hidden; }
+.skillpath{ font-size:10.5px; color:var(--muted); font-family:var(--mono); padding-bottom:8px; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
+.code{ font-family:var(--mono); font-size:11.5px; line-height:1.8; color:var(--text); overflow:hidden; }
+.code .c{ color:var(--muted); }
+
+/* settings */
+.settingsbox{ flex:1; min-height:0; overflow:hidden; display:flex; flex-direction:column; gap:24px; padding-top:2px; }
+.sgroup{ display:flex; flex-direction:column; gap:1px; flex:0 0 auto; }
+.sgtitle{ font-size:12.5px; font-weight:600; letter-spacing:-.004em; padding:0 2px 8px; }
+.srow{ display:flex; align-items:center; gap:14px; min-height:32px; padding:0 2px; }
+.srow .lbl{ flex:1; font-size:12.5px; }
+.srow .hint{ font-size:11.5px; color:var(--muted); display:flex; gap:4px; }
+.psel{ display:inline-flex; align-items:center; gap:10px; height:26px; padding:0 8px; border-radius:6px; background:var(--sunk); font-size:11.5px; }
+.psel .chev{ font-size:8px; color:var(--muted); }
+.sw{ width:30px; height:17px; border-radius:9px; background:var(--sunk); position:relative; flex:0 0 auto; box-shadow:inset 0 0 0 1px var(--hair); }
+.sw.on{ background:var(--accent); box-shadow:none; }
+.sw::after{ content:""; position:absolute; top:2px; left:2px; width:13px; height:13px; border-radius:50%; background:var(--paper); transition:left .14s ease; }
+.sw.on::after{ left:15px; background:#fff; }
+.recent{ font-size:11.5px; color:var(--muted); font-family:var(--mono); }
+
+/* doc */
+.docbody{ display:flex; flex-direction:column; gap:12px; overflow:hidden; }
+.docbody h2{ font-size:13px; font-weight:650; }
+.docbody p{ font-size:12.5px; line-height:1.75; color:var(--text); }
+
+/* empty */
+.empty{ flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:10px; }
+.empty .e1{ font-size:12.5px; color:var(--muted); }
+.empty .e2{ display:flex; align-items:center; gap:7px; font-size:11.5px; color:var(--muted); }
+
+/* dialog */
+.scrim{
+  position:absolute; inset:0; display:none; align-items:center; justify-content:center;
+  background:rgba(24,19,13,.38); z-index:10;
+}
+html[data-view="delete"] .scrim{ display:flex; }
+.dialog{
+  width:340px; background:var(--paper); border-radius:11px; padding:17px 18px 15px;
+  box-shadow:0 24px 48px -12px rgba(24,19,13,.4), inset 0 0 0 1px var(--hair);
+  display:flex; flex-direction:column; gap:9px;
+}
+.dialog h3{ font-size:14px; font-weight:650; letter-spacing:-.006em; }
+.dialog p{ font-size:11.5px; line-height:1.6; color:var(--muted); }
+.dialog .act{ display:flex; justify-content:flex-end; gap:4px; margin-top:6px; }
+
+/* overflow fade */
+.fade-b{ -webkit-mask-image:linear-gradient(to bottom, #000 calc(100% - 26px), transparent 100%); mask-image:linear-gradient(to bottom, #000 calc(100% - 26px), transparent 100%); }
+
+/* view visibility */
+html[data-view="edit"] .v-edit,
+html[data-view="empty"] .v-empty,
+html[data-view="usage"] .v-usage,
+html[data-view="skills"] .v-skills,
+html[data-view="settings"] .v-settings,
+html[data-view="doc"] .v-doc{ display:flex; }
+html[data-view="delete"] .v-edit{ display:flex; }
+html[data-view="empty"] .v-edit{ display:none; }
+html[data-view="usage"] .listcol,
+html[data-view="skills"] .listcol,
+html[data-view="settings"] .listcol,
+html[data-view="doc"] .listcol{ display:none; }
+html[data-view="usage"] .props,
+html[data-view="skills"] .props,
+html[data-view="settings"] .props,
+html[data-view="doc"] .props,
+html[data-view="empty"] .props{ display:none; }
+</style>
+</head>
+<body>
+<div class="shell">
+  <header class="bar">
+    <div class="brand">管理窗口 redesign<small>Text Snippets 2.3 · 快捷面板未改动</small></div>
+    <div class="groups">
+      <div class="group"><span class="glabel">骨架</span>
+        <div class="sg" data-key="skeleton">
+          <button data-v="A" aria-pressed="true">A 四列</button>
+          <button data-v="B" aria-pressed="false">B 属性在正文</button>
+        </div>
+      </div>
+      <div class="group"><span class="glabel">外观</span>
+        <div class="sg" data-key="theme">
+          <button data-v="light" aria-pressed="true">浅色</button>
+          <button data-v="dark" aria-pressed="false">深色</button>
+        </div>
+      </div>
+      <div class="group"><span class="glabel">尺寸</span>
+        <div class="sg" data-key="size">
+          <button data-v="1360" aria-pressed="true">1360×860</button>
+          <button data-v="1080" aria-pressed="false">1080×600</button>
+        </div>
+      </div>
+      <div class="group"><span class="glabel">视图</span>
+        <div class="sg" data-key="view">
+          <button data-v="edit" aria-pressed="true">编辑</button>
+          <button data-v="empty" aria-pressed="false">空态</button>
+          <button data-v="usage" aria-pressed="false">Usage</button>
+          <button data-v="skills" aria-pressed="false">Skills</button>
+          <button data-v="settings" aria-pressed="false">设置</button>
+          <button data-v="doc" aria-pressed="false">文档</button>
+          <button data-v="delete" aria-pressed="false">删除</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="stage" id="stage">
+    <div class="frame" id="frame">
+      <div class="titlebar">
+        <div class="dots"><span class="dot"></span><span class="dot"></span><span class="dot"></span></div>
+        <div class="wintitle">Text Snippets</div>
+      </div>
+
+      <div class="win">
+        <!-- sidebar -->
+        <aside class="side">
+          <a class="nav" aria-current="page"><span>All phrases</span><span class="count">128</span></a>
+
+          <div class="sec">Status</div>
+          <a class="nav"><i class="sdot stable"></i><span>Stable</span><span class="count">74</span></a>
+          <a class="nav"><i class="sdot iterating"></i><span>Iterating</span><span class="count">41</span></a>
+          <a class="nav"><i class="sdot archived"></i><span>Archived</span><span class="count">13</span></a>
+
+          <div class="sec">Categories<button class="plus" aria-label="New category">+</button></div>
+          <a class="nav"><span>Support</span><span class="count">22</span></a>
+          <a class="nav"><span>Work</span><span class="count">58</span></a>
+          <a class="nav"><span>Engineering</span><span class="count">34</span></a>
+          <a class="nav"><span>Personal</span><span class="count">14</span></a>
+
+          <div class="sec">Tools</div>
+          <a class="nav"><span>External Skills</span><span class="count">6</span></a>
+          <a class="nav"><span>Usage</span></a>
+
+          <div class="sidefoot">
+            <a class="nav"><span>Settings</span><kbd>⌘,</kbd></a>
+          </div>
+        </aside>
+
+        <!-- list -->
+        <section class="listcol">
+          <div class="lhead">
+            <div class="top">
+              <h2>All phrases</h2>
+              <button class="newbtn">+ New</button>
+            </div>
+            <div class="search">
+              <svg width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="6.8" cy="6.8" r="4.6"/><path d="M10.4 10.4 14 14"/></svg>
+              <span>Search 128 phrases</span>
+            </div>
+            <div class="sortrow">
+              <span>Recently edited</span><span style="font-size:8px">▾</span>
+            </div>
+          </div>
+
+          <div class="rows" data-fade>
+            <div class="row" aria-selected="true"><span class="t">Handoff note</span><span class="m">Work<i>·</i>Stable<i>·</i>11 uses</span></div>
+            <div class="row"><span class="t">Refund reply</span><span class="m">Support<i>·</i>Stable<i>·</i>12 uses</span></div>
+            <div class="row"><span class="t">Standup template</span><span class="m">Work<i>·</i>Stable<i>·</i>23 uses</span></div>
+            <div class="row"><span class="t">Cold email opener</span><span class="m">Work<i>·</i>Stable<i>·</i>9 uses</span></div>
+            <div class="row"><span class="t">Interview follow-up</span><span class="m">Work<i>·</i>Iterating<i>·</i>7 uses</span></div>
+            <div class="row"><span class="t">SQL: monthly churn</span><span class="m">Engineering<i>·</i>Stable<i>·</i>6 uses</span></div>
+            <div class="row"><span class="t">Release notes draft</span><span class="m">Engineering<i>·</i>Iterating<i>·</i>5 uses</span></div>
+            <div class="row"><span class="t">Prompt: code review</span><span class="m">Engineering<i>·</i>Iterating<i>·</i>4 uses</span></div>
+            <div class="row"><span class="t">Kickoff agenda</span><span class="m">Work<i>·</i>Archived<i>·</i>3 uses</span></div>
+            <div class="row"><span class="t">Outage first response</span><span class="m">Support<i>·</i>Stable<i>·</i>2 uses</span></div>
+            <div class="row"><span class="t">Invoice chaser</span><span class="m">Support<i>·</i>Stable<i>·</i>2 uses</span></div>
+            <div class="row"><span class="t">Beta tester invite</span><span class="m">Work<i>·</i>Stable<i>·</i>1 use</span></div>
+            <div class="row"><span class="t">API key rotation note</span><span class="m">Engineering<i>·</i>Stable<i>·</i>1 use</span></div>
+            <div class="row"><span class="t">Apology: shipping delay</span><span class="m">Support<i>·</i>Iterating<i>·</i>0 uses</span></div>
+            <div class="row"><span class="t">Weekly metrics summary</span><span class="m">Work<i>·</i>Iterating<i>·</i>0 uses</span></div>
+          </div>
+
+          <div class="lfoot">128 phrases · 4 categories</div>
+        </section>
+
+        <!-- sheet -->
+        <section class="mainwrap">
+          <div class="sheet">
+
+            <!-- edit -->
+            <div class="v v-edit">
+              <div class="shead">
+                <div class="ptitle">Handoff note</div>
+                <div class="savestate">Saved</div>
+              </div>
+
+              <div class="propstrip">
+                <button class="chip"><span class="cl">Category</span><span class="cv">Work</span><span class="chev">▾</span></button>
+                <button class="chip"><span class="cl">Status</span><span class="cv">Stable</span><span class="chev">▾</span></button>
+                <button class="chip"><span class="cl">Format</span><span class="cv">Markdown</span><span class="chev">▾</span></button>
+                <span class="grow"></span>
+                <button class="chip details" id="detailsBtn" aria-expanded="false"><span class="cv">Details</span><span class="chev">▾</span></button>
+              </div>
+
+              <div class="detailsbody" id="detailsBody" data-open="0">
+                <div class="dfield" style="flex:1">
+                  <span class="plabel">Thoughts</span>
+                  <div class="dnote">Keep the ADR link in the body until v2 ships, then move it into the docs page.</div>
+                </div>
+                <div class="dmeta">
+                  <div><span>Uses</span><b>11</b></div>
+                  <div><span>Created</span><b>2026-02-18</b></div>
+                  <div><span>Edited</span><b>2h ago</b></div>
+                </div>
+                <div class="dactions">
+                  <button class="tbtn">Copy ID · hn7k4</button>
+                  <button class="tbtn">Duplicate</button>
+                  <button class="tbtn danger">Delete phrase</button>
+                </div>
+              </div>
+
+              <div class="sbar">
+                <div class="seg2" id="modes">
+                  <button data-v="original" aria-pressed="true">Original</button>
+                  <button data-v="parallel" aria-pressed="false">Parallel</button>
+                  <button data-v="chinese" aria-pressed="false">Chinese</button>
+                </div>
+                <button class="tbtn" id="previewBtn" aria-pressed="false">Preview</button>
+                <span class="grow"></span>
+                <button class="tbtn" id="transBtn">Add Chinese</button>
+              </div>
+
+              <div class="stale">
+                <span>Source changed · the Chinese translation may be out of date</span>
+                <button class="tbtn">Update</button>
+              </div>
+
+              <div class="body" id="body" data-mode="original" data-preview="0">
+                <div class="pane p-original">
+                  <div class="src">
+                    <div class="srcline"><span class="ln">1</span><span class="cd h">## Handoff: payments</span></div>
+                    <div class="srcline"><span class="ln">2</span><span class="cd"> </span></div>
+                    <div class="srcline"><span class="ln">3</span><span class="cd">Context for whoever picks this up next.</span></div>
+                    <div class="srcline"><span class="ln">4</span><span class="cd"> </span></div>
+                    <div class="srcline"><span class="ln">5</span><span class="cd">- Rollout sits behind `payments_v2`, off for</span></div>
+                    <div class="srcline"><span class="ln">6</span><span class="cd">  every account.</span></div>
+                    <div class="srcline"><span class="ln">7</span><span class="cd">- Refunds still go through the old worker.</span></div>
+                    <div class="srcline"><span class="ln">8</span><span class="cd">- Migration owner: <span class="tok">{{input:Name}}</span></span></div>
+                    <div class="srcline"><span class="ln">9</span><span class="cd"> </span></div>
+                    <div class="srcline"><span class="ln">10</span><span class="cd">Next step: read `docs/adr/0007-refunds.md` by</span></div>
+                    <div class="srcline"><span class="ln">11</span><span class="cd"><span class="tok">{{date:+2}}</span>.</span></div>
+                  </div>
+                </div>
+
+                <div class="pane p-preview">
+                  <div class="prose">
+                    <h3>Handoff: payments</h3>
+                    <p>Context for whoever picks this up next.</p>
+                    <ul>
+                      <li>Rollout sits behind payments_v2, off for every account.</li>
+                      <li>Refunds still go through the old worker.</li>
+                      <li>Migration owner: <span class="tok">{{input:Name}}</span></li>
+                    </ul>
+                    <p>Next step: read docs/adr/0007-refunds.md by <span class="tok">{{date:+2}}</span>.</p>
+                  </div>
+                </div>
+
+                <div class="pane p-parallel">
+                  <div class="pane">
+                    <div class="panehead">Original</div>
+                    <div class="src">
+                      <div class="srcline"><span class="ln">1</span><span class="cd h">## Handoff: payments</span></div>
+                      <div class="srcline"><span class="ln">2</span><span class="cd"> </span></div>
+                      <div class="srcline"><span class="ln">3</span><span class="cd">Context for whoever picks this up</span></div>
+                      <div class="srcline"><span class="ln">4</span><span class="cd">next.</span></div>
+                      <div class="srcline"><span class="ln">5</span><span class="cd"> </span></div>
+                      <div class="srcline"><span class="ln">6</span><span class="cd">- Rollout sits behind `payments_v2`, off</span></div>
+                      <div class="srcline"><span class="ln">7</span><span class="cd">  for every account.</span></div>
+                      <div class="srcline"><span class="ln">8</span><span class="cd">- Refunds still go through the old worker.</span></div>
+                      <div class="srcline"><span class="ln">9</span><span class="cd">- Migration owner: <span class="tok">{{input:Name}}</span></span></div>
+                      <div class="srcline"><span class="ln">10</span><span class="cd"> </span></div>
+                      <div class="srcline"><span class="ln">11</span><span class="cd">Next step: read `docs/adr/0007-refunds.md`</span></div>
+                      <div class="srcline"><span class="ln">12</span><span class="cd">by <span class="tok">{{date:+2}}</span>.</span></div>
+                    </div>
+                  </div>
+                  <div class="vrule"></div>
+                  <div class="pane">
+                    <div class="panehead">Chinese</div>
+                    <div class="prose">
+                      <h3>接手：支付</h3>
+                      <p>给下一位接手的人的背景。</p>
+                      <ul>
+                        <li>灰度挂在 payments_v2 后面，所有账号都没开。</li>
+                        <li>退款还是走旧的 worker。</li>
+                        <li>迁移负责人：<span class="tok">{{input:Name}}</span></li>
+                      </ul>
+                      <p>下一步：在 <span class="tok">{{date:+2}}</span> 前读完 docs/adr/0007-refunds.md。</p>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="pane p-chinese">
+                  <div class="prose">
+                    <div class="panehead">Chinese</div>
+                    <h3>接手：支付</h3>
+                    <p>给下一位接手的人的背景。</p>
+                    <ul>
+                      <li>灰度挂在 payments_v2 后面，所有账号都没开。</li>
+                      <li>退款还是走旧的 worker。</li>
+                      <li>迁移负责人：<span class="tok">{{input:Name}}</span></li>
+                    </ul>
+                    <p>下一步：在 <span class="tok">{{date:+2}}</span> 前读完 docs/adr/0007-refunds.md。</p>
+                  </div>
+                </div>
+              </div>
+
+              <div class="sfoot">
+                <span>Markdown</span>
+                <span>·</span>
+                <span>11 lines</span>
+                <span class="grow"></span>
+                <span>Ln 8, Col 24</span>
+              </div>
+            </div>
+
+            <!-- empty -->
+            <div class="v v-empty">
+              <div class="empty">
+                <div class="e1">No phrase selected</div>
+                <div class="e2"><kbd>⌘N</kbd><span>new phrase</span><span style="opacity:.4">·</span><span>or pick one from the list</span></div>
+              </div>
+            </div>
+
+            <!-- usage -->
+            <div class="v v-usage page" data-fade>
+              <div class="pagehead"><h1>Usage</h1><button class="tbtn">Refresh</button></div>
+              <div class="pagemeta">214 copies and insertions · 18 of 128 phrases used</div>
+              <div class="grouplabel">Most used</div>
+              <div class="bars">
+                <div class="barrows"><span class="barname">Standup template</span><span class="barrow"><span class="barfill" style="width:100%"></span></span><span class="barnum">23</span></div>
+                <div class="barrows"><span class="barname">Refund reply</span><span class="barrow"><span class="barfill" style="width:52%"></span></span><span class="barnum">12</span></div>
+                <div class="barrows"><span class="barname">Handoff note</span><span class="barrow"><span class="barfill" style="width:48%"></span></span><span class="barnum">11</span></div>
+                <div class="barrows"><span class="barname">Cold email opener</span><span class="barrow"><span class="barfill" style="width:39%"></span></span><span class="barnum">9</span></div>
+                <div class="barrows"><span class="barname">Interview follow-up</span><span class="barrow"><span class="barfill" style="width:30%"></span></span><span class="barnum">7</span></div>
+                <div class="barrows"><span class="barname">SQL: monthly churn</span><span class="barrow"><span class="barfill" style="width:26%"></span></span><span class="barnum">6</span></div>
+                <div class="barrows"><span class="barname">Release notes draft</span><span class="barrow"><span class="barfill" style="width:22%"></span></span><span class="barnum">5</span></div>
+              </div>
+              <div class="grouplabel">All phrases</div>
+              <div class="ranklist" data-fade>
+                <div class="rankrow"><span class="i">1</span><span class="n">Standup template</span><span class="c">23</span></div>
+                <div class="rankrow"><span class="i">2</span><span class="n">Refund reply</span><span class="c">12</span></div>
+                <div class="rankrow"><span class="i">3</span><span class="n">Handoff note</span><span class="c">11</span></div>
+                <div class="rankrow"><span class="i">4</span><span class="n">Cold email opener</span><span class="c">9</span></div>
+                <div class="rankrow"><span class="i">5</span><span class="n">Interview follow-up</span><span class="c">7</span></div>
+                <div class="rankrow"><span class="i">6</span><span class="n">SQL: monthly churn</span><span class="c">6</span></div>
+                <div class="rankrow"><span class="i">7</span><span class="n">Release notes draft</span><span class="c">5</span></div>
+                <div class="rankrow"><span class="i">8</span><span class="n">Prompt: code review</span><span class="c">4</span></div>
+                <div class="rankrow"><span class="i">9</span><span class="n">Kickoff agenda</span><span class="c">3</span></div>
+                <div class="rankrow"><span class="i">10</span><span class="n">Outage first response</span><span class="c">2</span></div>
+                <div class="rankrow"><span class="i">11</span><span class="n">Invoice chaser</span><span class="c">2</span></div>
+              </div>
+            </div>
+
+            <!-- skills -->
+            <div class="v v-skills">
+              <div class="page" style="padding-bottom:4px">
+                <div class="pagehead">
+                  <h1>External Skills</h1>
+                  <button class="tbtn">Choose directory…</button>
+                  <button class="tbtn">Refresh</button>
+                </div>
+              </div>
+              <div class="skills">
+                <div class="skilllist">
+                  <div class="search" style="margin-bottom:6px">
+                    <svg width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="6.8" cy="6.8" r="4.6"/><path d="M10.4 10.4 14 14"/></svg>
+                    <span>Search Skills</span>
+                  </div>
+                  <div class="skillitem" aria-selected="true"><span class="cb on"></span><span class="skillmeta"><span class="skillname">/code-review</span><span class="skilldesc">Review a diff against the spec</span></span></div>
+                  <div class="skillitem"><span class="cb on"></span><span class="skillmeta"><span class="skillname">/release-notes</span><span class="skilldesc">Turn commits into a changelog</span></span></div>
+                  <div class="skillitem"><span class="cb"></span><span class="skillmeta"><span class="skillname">/interview</span><span class="skilldesc">Follow-up questions after a call</span></span></div>
+                  <div class="skillitem"><span class="cb"></span><span class="skillmeta"><span class="skillname">/translate</span><span class="skilldesc">English to Chinese, tone preserved</span></span></div>
+                  <div class="skillitem"><span class="cb"></span><span class="skillmeta"><span class="skillname">/pr-description</span><span class="skilldesc">Summarise a branch for review</span></span></div>
+                  <div class="skillitem"><span class="cb"></span><span class="skillmeta"><span class="skillname">/changelog</span><span class="skilldesc">Group commits by component</span></span></div>
+                </div>
+                <div class="skillsrc">
+                  <div class="pagehead" style="padding-top:2px">
+                    <h1 style="font-size:15px">/code-review</h1>
+                    <button class="tbtn">Copy all</button>
+                  </div>
+                  <div class="skillpath">~/Skills/code-review/SKILL.md</div>
+                  <div class="code" data-fade>
+<span class="c">---</span><br>
+name: code-review<br>
+description: Review a diff against the spec<br>
+<span class="c">---</span><br>
+<br>
+# Code review<br>
+<br>
+Read the diff twice. The first pass is for intent, the<br>
+second for evidence.<br>
+<br>
+1. Does each change serve the issue it claims to fix?<br>
+2. Is any behaviour changed that no test covers?<br>
+3. Are the new names the ones the domain already uses?<br>
+<br>
+Report findings as a list ordered by severity. Quote the<br>
+line. Name the failure mode, not the style rule.
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- settings -->
+            <div class="v v-settings page" data-fade>
+              <div class="pagehead"><h1>Settings</h1></div>
+              <div class="settingsbox" data-fade>
+                <div class="sgroup">
+                  <div class="sgtitle">Quick panel</div>
+                  <div class="srow"><span class="lbl">Default sorting</span><button class="psel">Most used<span class="chev">▾</span></button></div>
+                  <div class="srow"><span class="lbl">Footer style</span><button class="psel">Text<span class="chev">▾</span></button></div>
+                </div>
+                <div class="sgroup">
+                  <div class="sgtitle">Appearance</div>
+                  <div class="srow"><span class="lbl">Theme</span><button class="psel">System<span class="chev">▾</span></button></div>
+                  <div class="srow"><span class="lbl">Language</span><button class="psel">English<span class="chev">▾</span></button></div>
+                </div>
+                <div class="sgroup">
+                  <div class="sgtitle">Startup</div>
+                  <div class="srow"><span class="lbl">Start at Login</span><span class="sw on"></span></div>
+                </div>
+                <div class="sgroup">
+                  <div class="sgtitle">Shortcuts</div>
+                  <div class="srow"><span class="lbl">Open quick panel</span><span class="hint"><kbd>⌘</kbd><kbd>.</kbd></span></div>
+                  <div class="srow"><span class="lbl">Open manager from quick panel</span><span class="hint"><kbd>⌘</kbd><kbd>,</kbd></span></div>
+                  <div class="srow"><span class="lbl">New phrase</span><span class="hint"><kbd>⌘</kbd><kbd>N</kbd></span></div>
+                  <div class="srow"><span class="lbl">Duplicate phrase</span><span class="hint"><kbd>⌘</kbd><kbd>D</kbd></span></div>
+                  <div class="srow"><span class="lbl">Delete phrase</span><span class="hint"><kbd>⌘</kbd><kbd>⌫</kbd></span></div>
+                  <div class="srow"><span class="lbl">Search phrases</span><span class="hint"><kbd>⌘</kbd><kbd>F</kbd></span></div>
+                </div>
+                <div class="sgroup">
+                  <div class="sgtitle">Data</div>
+                  <div class="srow"><span class="lbl">caret.sqlite</span><button class="tbtn">Show in Finder</button></div>
+                  <div class="srow"><span class="lbl recent">~/Library/Application Support/caret/caret.sqlite</span></div>
+                  <div class="srow"><span class="lbl">Switch database</span><button class="psel">Open Database…</button></div>
+                  <div class="srow"><span class="lbl">Create database</span><button class="psel">New Database…</button></div>
+                </div>
+                <div class="sgroup">
+                  <div class="sgtitle">About</div>
+                  <div class="srow"><span class="lbl">Text Snippets 2.3.0</span><button class="tbtn">Documentation</button><button class="tbtn">Credits</button></div>
+                </div>
+              </div>
+            </div>
+
+            <!-- doc -->
+            <div class="v v-doc page" data-fade>
+              <div class="back">‹ Settings</div>
+              <div class="pagehead"><h1>Documentation</h1></div>
+              <div class="docbody">
+                <h2>Inserting a snippet</h2>
+                <p>Press ⌘. from any app, type a few letters, and press Enter. The snippet is pasted into the field you were in. ⌥Enter copies instead, and ⌘Enter opens the snippet in the panel for a quick edit.</p>
+                <h2>Placeholders</h2>
+                <p>Anything in double braces is filled in when you insert. <span class="tok">{{date}}</span>, <span class="tok">{{time}}</span>, <span class="tok">{{clipboard}}</span> and <span class="tok">{{phrase:id}}</span> resolve themselves. <span class="tok">{{input:Name}}</span> and <span class="tok">{{select:Size=S,*M,L}}</span> ask you first.</p>
+                <h2>Chinese translations</h2>
+                <p>Save a translation next to the original. The editor warns you when the original changed after the translation was written, so the two never drift apart silently.</p>
+              </div>
+            </div>
+
+          </div>
+
+          <!-- properties (skeleton A) -->
+          <aside class="props">
+            <div class="ph">Properties</div>
+            <div class="prow"><span class="pl">Category</span><span class="pv">Work</span><span class="chev">▾</span></div>
+            <div class="prow"><span class="pl">Status</span><span class="pv">Stable</span><span class="chev">▾</span></div>
+            <div class="prow"><span class="pl">Format</span><span class="pv">Markdown</span><span class="chev">▾</span></div>
+            <div>
+              <span class="plabel">Thoughts</span>
+              <div class="pbox" style="margin-top:6px">Keep the ADR link in the body until v2 ships, then move it into the docs page.</div>
+            </div>
+            <div class="pstack">
+              <div>Uses<b>11</b></div>
+              <div>Created<b>2026-02-18</b></div>
+              <div>Edited<b>2h ago</b></div>
+            </div>
+            <div class="pfoot">
+              <button class="tbtn">Copy ID · hn7k4</button>
+              <button class="tbtn">Duplicate</button>
+              <button class="tbtn danger">Delete phrase</button>
+            </div>
+          </aside>
+        </section>
+      </div>
+
+      <!-- dialog -->
+      <div class="scrim">
+        <div class="dialog">
+          <h3>Delete “Handoff note”?</h3>
+          <p>This removes the phrase from the database. Its Chinese translation and usage history go with it.</p>
+          <div class="act">
+            <button class="tbtn">Cancel</button>
+            <button class="tbtn danger" style="font-weight:600">Delete</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <footer class="caption"><p id="caption"></p></footer>
+</div>
+
+<script>
+var html = document.documentElement;
+var frame = document.getElementById('frame');
+var stage = document.getElementById('stage');
+var bar = document.querySelector('.bar');
+var caption = document.getElementById('caption');
+var body = document.getElementById('body');
+var previewBtn = document.getElementById('previewBtn');
+var transBtn = document.getElementById('transBtn');
+
+var captions = {
+  edit: {
+    A: '<b>A 四列。</b>属性栏常驻在纸面右侧的桌面上。把阅读模式切到 Parallel，或者把尺寸切到 1080×600，看正文被挤到什么程度。',
+    B: '<b>B 属性折进纸面顶部。</b>三个小块常驻，Details 展开备注、统计和 Duplicate / Delete。阅读模式切换不再夺走属性，正文也不再跳宽。',
+  },
+  empty: {
+    A: '<b>空态。</b>没选中片段时纸面只留一句话和一个动作。',
+    B: '<b>空态。</b>没选中片段时纸面只留一句话和一个动作。',
+  },
+  usage: {
+    A: '<b>Usage。</b>排行条和名次表两条，去掉斑马纹，名次和次数用等宽数字右对齐。',
+    B: '<b>Usage。</b>排行条和名次表两条，去掉斑马纹，名次和次数用等宽数字右对齐。',
+  },
+  skills: {
+    A: '<b>Skills。</b>左挑右读，勾选框取代按钮。源码用等宽，路径压在标题下面一行。',
+    B: '<b>Skills。</b>左挑右读，勾选框取代按钮。源码用等宽，路径压在标题下面一行。',
+  },
+  settings: {
+    A: '<b>设置。</b>没有 tab，没有返回按钮，一页纵向分组。快捷键那组用面板的 keycap。',
+    B: '<b>设置。</b>没有 tab，没有返回按钮，一页纵向分组。快捷键那组用面板的 keycap。',
+  },
+  doc: {
+    A: '<b>文档页。</b>一个返回、一个标题，正文 700 宽。Esc 回到设置。',
+    B: '<b>文档页。</b>一个返回、一个标题，正文 700 宽。Esc 回到设置。',
+  },
+  delete: {
+    A: '<b>删除确认。</b>全应用唯一的弹窗，遮罩压在桌面上，动作右对齐，Delete 是锈色文字。',
+    B: '<b>删除确认。</b>全应用唯一的弹窗，遮罩压在桌面上，动作右对齐，Delete 是锈色文字。',
+  },
+};
+
+function pick(key, value){
+  html.dataset[key] = value;
+  var buttons = document.querySelectorAll('.sg[data-key="' + key + '"] button');
+  for (var i = 0; i < buttons.length; i++) {
+    buttons[i].setAttribute('aria-pressed', String(buttons[i].dataset.v === value));
+  }
+  render();
+}
+
+function render(){
+  var view = html.dataset.view;
+  caption.innerHTML = (captions[view] || captions.edit)[html.dataset.skeleton] || '';
+  applyFades();
+  fit();
+}
+
+function applyFades(){
+  var nodes = document.querySelectorAll('[data-fade]');
+  for (var i = 0; i < nodes.length; i++) {
+    var el = nodes[i];
+    var visible = el.offsetParent !== null;
+    el.classList.toggle('fade-b', visible && el.scrollHeight > el.clientHeight + 2);
+  }
+}
+
+function fit(){
+  var w = frame.offsetWidth;
+  var h = frame.offsetHeight;
+  if (!w || !h) return;
+  var availW = stage.clientWidth - 44;
+  var availH = Math.max(window.innerHeight - bar.offsetHeight - 190, 320);
+  var s = Math.min(1, availW / w, availH / h);
+  frame.style.transform = 'scale(' + s.toFixed(4) + ')';
+  stage.style.height = Math.round(h * s + 24) + 'px';
+}
+
+document.querySelectorAll('.sg').forEach(function (group) {
+  group.addEventListener('click', function (e) {
+    var b = e.target.closest('button');
+    if (b) pick(group.dataset.key, b.dataset.v);
+  });
+});
+
+document.getElementById('modes').addEventListener('click', function (e) {
+  var b = e.target.closest('button');
+  if (!b) return;
+  var buttons = this.querySelectorAll('button');
+  for (var i = 0; i < buttons.length; i++) {
+    buttons[i].setAttribute('aria-pressed', String(buttons[i] === b));
+  }
+  var mode = b.dataset.v;
+  html.dataset.mode = mode;
+  body.dataset.mode = mode;
+  if (mode === 'original') {
+    previewBtn.style.display = '';
+  } else {
+    previewBtn.style.display = 'none';
+    previewBtn.setAttribute('aria-pressed', 'false');
+    body.dataset.preview = '0';
+  }
+  transBtn.textContent = mode === 'original' ? 'Add Chinese' : 'Edit Chinese';
+});
+
+previewBtn.addEventListener('click', function () {
+  var on = previewBtn.getAttribute('aria-pressed') !== 'true';
+  previewBtn.setAttribute('aria-pressed', String(on));
+  body.dataset.preview = on ? '1' : '0';
+});
+
+document.getElementById('detailsBtn').addEventListener('click', function () {
+  var open = this.getAttribute('aria-expanded') !== 'true';
+  this.setAttribute('aria-expanded', String(open));
+  document.getElementById('detailsBody').dataset.open = open ? '1' : '0';
+});
+
+window.addEventListener('resize', fit);
+render();
+</script>
+</body>
+</html>

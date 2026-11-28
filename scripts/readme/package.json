@@ -1,0 +1,11 @@
+{
+  "name": "linekey-readme-tools",
+  "private": true,
+  "engines": {
+    "node": ">=22"
+  },
+  "devDependencies": {
+    "marked": "18.3.0",
+    "playwright": "1.65.1"
+  }
+}
