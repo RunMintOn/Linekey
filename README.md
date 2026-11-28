@@ -79,7 +79,7 @@ Write a placeholder in a snippet and it resolves when you insert it.
 - **Your data stays here.** Snippets live in a local SQLite file you can move into iCloud Drive, Google Drive or Dropbox to sync yourself.
 - **No accounts, no servers.** Nothing to sign up for, and no backend collecting text.
 - **No telemetry.** No usage stats, no analytics.
-- **Source available.** Every read and write path is there to audit.
+- **Open source.** Linekey's own code is available under the [MIT License](LICENSE).
 
 ## Getting started
 
