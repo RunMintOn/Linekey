@@ -58,5 +58,29 @@ installed copy before starting the replacement. MyGo keys the single-instance
 lock by bundle identifier and display name, so a renamed copy can register the
 same global shortcut alongside the original.
 
+### Replacing the installed build
+
+Use `ditto` to stage the `.app` so its signature survives. Check the staged
+copy with `codesign --verify --deep --strict` and compare its executable with
+the build output using `cmp`.
+
+Quit only the instance running from the install path. Match
+`NSRunningApplication.runningApplications(withBundleIdentifier:)` on
+`bundleURL?.resolvingSymlinksInPath()`, then call `terminate()` and wait for
+no process. This leaves preview builds and renamed trial copies running.
+
+Move the installed app aside, move the staged copy in, verify it again, then
+launch it with `open -g`. Confirm one running app has the install path as its
+bundle URL and `isFinishedLaunching`. If any check fails, move the new copy
+out, restore the backup, and launch it again. Keep the backup until the user
+has used the new build.
+
+Replacing with the same bundle identifier and signing requirement keeps the
+existing Accessibility grant. A new ad-hoc hash does not; re-add the current
+build in System Settings instead of resetting TCC.
+
+The November 2026 replacement installed `~/Applications/Linekey.app` this way.
+Its backup is `~/Applications/.linekey-replacement.xa5wfW/backup/Linekey.app`.
+
 A downloadable public release can be signed with Developer ID and notarized
 separately.

@@ -73,6 +73,27 @@ macOS 的通用粘贴接口没有文本落地回执。剪贴板读取请求用�
 
 Terminal 实测覆盖短纯文本。Ghostty 的隔离接收器未通过独立 `⌘V` 自检，因此未用于判断 Linekey 的表现。现场使用的终端、窗口状态和输入法组合尚未确定。
 
+## 实现入口
+
+| 位置 | 职责 |
+|---|---|
+| `paste.go` `pasteboard.dispatch` | 剪贴板快照、发布、所有权检查与恢复的唯一入口。`systemPasteboard` 是测试替身接点 |
+| `paste.go` `waitForPasteRead` | 发送后的保留时间。`pasteRestoreMin` 为 180 ms 下限，上限 400 ms |
+| `native_darwin.go` `simulatePaste(pid)` | 向指定 pid 发 `⌘V`，发送前检查 `CGPreflightPostEventAccess` |
+| `main.go` `showPanel` | 记录目标 pid；面板自己是前台时存 0，插入会拒绝 |
+| `native_panel.go` `insertionErr` | 取代旧的 `pasteFailed`；有错误重开时保留选中条目和变量表单 |
+| `config.go` `pasteDelayMS` | 缺省 0，限制在 0–100 ms，取整。已保存值继续生效 |
+
+`pasteboard.dispatch` 的 seam 用 `transfer.Data` 而不是字符串，是为了覆盖图片和文件剪贴板的恢复。改这里要同时跑 `paste_test.go` 与 `native_ui_test.go` 的 `TestNativeQuickPanel*`。
+
+## 未决问题
+
+- 第二轮对照中，定向发送在 30 ms 有 1 次 TTY 无输出，且没有剪贴板读取请求。事件丢失层级未确认，最终版 30 次未再出现。
+- 前台检查只到进程级。同应用换窗口、输入框失焦、自定义粘贴键未验证。
+- 只实测短纯文本和一条带 UTF-8 声明的 HTML（6/6，含中英文、表情和粗体）。长文本、图片和文件内容未做端到端粘贴。
+- Ghostty 隔离接收器未通过独立 `⌘V` 自检，其表现未纳入结论。
+- 屏幕呈现时间、真实输入法组合期间插入均未测。
+
 ## 验收记录
 
 `go test -count=1 ./...`、隐藏窗口打包验收 `scripts/native-e2e.py` 和签名校验均通过。自动化测试覆盖设置保存、权限提示、失败后保留选中条目和变量，以及剪贴板恢复策略。已检查设置和失败表单截图。

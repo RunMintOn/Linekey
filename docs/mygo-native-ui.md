@@ -119,6 +119,20 @@ macOS 的菜单加速键在窗口收到按键之前就可能被主菜单吃掉�
 
 本仓库的实测见[按住 Tab 的文字拖影](quick-panel/verification.md#按住-tab-的文字拖影)。
 
+## 测量真实粘贴链路
+
+`ui.Tester` 里粘贴边界被替换，证明不了系统焦点和剪贴板时序。结论与数据见[粘贴可靠性报告](quick-panel/paste-reliability.md)，下面是可以复用的测量手法。
+
+- **必须走 LaunchServices 启动。** 直接 `subprocess` 执行 `.app/Contents/MacOS/…`，`AXIsProcessTrusted()` 和 `CGPreflightPostEventAccess()` 均为 false，即使同名包已授权。改用 `open -gn -a <app> --env …` 启动同一签名包才为 true。用测试入口的 socket 或日志取实际 pid，别用启动器 pid。
+- **探针放测试包，不进产品路径。** 复制源码到 `/tmp` 构建，用环境变量开启 Unix socket：返回 `frontmostPID`、面板焦点、`pasting`、权限状态，并提供发送系统按键、激活进程、写/读哨兵和按标题关闭测试窗口的操作。构建参数见[构建与测试](build.md#signing-and-replacement-builds)。
+- **按键定向投递。** 用 `CGEventPostToPid(pid, …)`；全局 `CGEventPost` 在面板刚收起、焦点交还的 0–1 ms 窗口会丢键，终端收不到任何字节。发送前后各查一次 `NSWorkspace.frontmostApplication`，目标变化时取消。
+- **接收器要能自检。** 终端用独立窗口跑 Python，`tty.setraw` 后把 stdin 字节和时间写入文件；先用哨兵文本经 `⌘V` 自检。Cocoa 用 `NSTextView` 子类，在 `paste(_:)` 里 `usleep` 后再调用 `super` 模拟慢读。自建 Cocoa 接收器必须有 Edit → Paste 菜单项，否则 `⌘V` 无效果。
+- **不要向用户窗口发快捷键。** 关闭测试窗口走 AX：`AXUIElementCreateApplication` → `AXWindows` → 按 `AXTitle` 匹配 → `AXCloseButton` 的 `AXPress`。
+- **分阶段计时。** 分别记录回车处理、收起面板、发出按键、剪贴板读取和恢复，与接收器时间对齐。只看端到端会把面板启动抖动和投递失败混在一起。
+- **剪贴板要隔离。** 开始前快照全部格式，测试期间只用哨兵文本，结束时仅在内容仍是测试内容时恢复。临时写入用 `ClipboardOptions{Concealed: true}`，避免同步到其他设备。
+- **新旧路径同进程交替。** 用开关在随机顺序下跑两条实现，减少系统负载随时间的漂移。测「面板刚打开就回车」时，先等 `focused` 再发回车，另计首次快捷键未聚焦的次数。
+- 计时终点是接收器收到完整字节，不含屏幕呈现。
+
 ## 打包与试用包
 
 - 包验证和签名见[构建与测试](build.md)。试用包使用 [`build-native-preview.py`](../scripts/build-native-preview.py) 设置独立标识，`preview` build tag 控制显示名、默认数据目录和开机启动设置。
