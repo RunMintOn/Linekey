@@ -1,0 +1,14 @@
+{
+  "name": "Linekey",
+  "slug": "linekey",
+  "identifier": "local.caret.desktop",
+  "version": "2.3.0",
+  "icon": "assets/img/caret.png",
+  "out": "build",
+  "macos": {
+    "infoPlist": {
+      "LSUIElement": true,
+      "NSHighResolutionCapable": true
+    }
+  }
+}
