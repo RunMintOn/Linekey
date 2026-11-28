@@ -127,8 +127,8 @@ func (m *phraseManager) quickPanelSettings(c *ui.Context) {
 		})
 		preferenceRow(c, "Delay before paste", func() {
 			delay := m.vault.pasteDelayMS()
-			if ui.NumberInput(c, &delay, 1, 100, 1).Width(145).Label("Delay before paste (ms)").
-				Tooltip("Wait after closing the quick panel before sending ⌘V.").Changed() {
+			if ui.NumberInput(c, &delay, 0, 100, 1).Width(145).Label("Delay before paste (ms)").
+				Tooltip("Optional wait after closing the quick panel. Leave at 0 ms unless an app needs extra time.").Changed() {
 				m.updatePreference(panelPasteDelayMS, delay)
 			}
 			smallText(c, "ms").Width(38).TextAlign(ui.End)

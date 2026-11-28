@@ -1,6 +1,7 @@
 package main
 
 import (
+	"errors"
 	"sync"
 
 	"github.com/ebitengine/purego"
@@ -14,9 +15,9 @@ func frontmostPID() int32 {
 	return objc.Send[int32](app, objc.RegisterName("processIdentifier"))
 }
 
-func activateApplication(pid int32) {
-	app := objc.ID(objc.GetClass("NSRunningApplication")).Send(objc.RegisterName("runningApplicationWithProcessIdentifier:"), pid)
-	app.Send(objc.RegisterName("activateWithOptions:"), uint64(2))
+func clipboardRevision() int {
+	board := objc.ID(objc.GetClass("NSPasteboard")).Send(objc.RegisterName("generalPasteboard"))
+	return objc.Send[int](board, objc.RegisterName("changeCount"))
 }
 
 func moveToCurrentSpace(win *mygo.Window) {
@@ -32,11 +33,12 @@ var pasteAPI struct {
 	err     error
 	create  func(uintptr, uint16, bool) uintptr
 	flags   func(uintptr, uint64)
-	post    func(uint32, uintptr)
+	canPost func() bool
+	post    func(int32, uintptr)
 	release func(uintptr)
 }
 
-func simulatePaste() error {
+func simulatePaste(pid int32) error {
 	pasteAPI.once.Do(func() {
 		lib, err := purego.Dlopen("/System/Library/Frameworks/ApplicationServices.framework/ApplicationServices", purego.RTLD_NOW|purego.RTLD_GLOBAL)
 		pasteAPI.err = err
@@ -45,17 +47,31 @@ func simulatePaste() error {
 		}
 		purego.RegisterLibFunc(&pasteAPI.create, lib, "CGEventCreateKeyboardEvent")
 		purego.RegisterLibFunc(&pasteAPI.flags, lib, "CGEventSetFlags")
-		purego.RegisterLibFunc(&pasteAPI.post, lib, "CGEventPost")
+		purego.RegisterLibFunc(&pasteAPI.canPost, lib, "CGPreflightPostEventAccess")
+		purego.RegisterLibFunc(&pasteAPI.post, lib, "CGEventPostToPid")
 		purego.RegisterLibFunc(&pasteAPI.release, lib, "CFRelease")
 	})
 	if pasteAPI.err != nil {
 		return pasteAPI.err
 	}
-	for _, down := range []bool{true, false} {
-		event := pasteAPI.create(0, 9, down) // macOS virtual key 9 is V.
-		pasteAPI.flags(event, 1<<20)         // Command
-		pasteAPI.post(0, event)
-		pasteAPI.release(event)
+	if !pasteAPI.canPost() {
+		return errAccessibility
 	}
+	// Allocate both events before posting, so an allocation failure never
+	// leaves a key-down without the corresponding key-up.
+	down := pasteAPI.create(0, 9, true) // macOS virtual key 9 is V.
+	if down == 0 {
+		return errors.New("Couldn’t create the paste shortcut. Try inserting again.")
+	}
+	defer pasteAPI.release(down)
+	up := pasteAPI.create(0, 9, false)
+	if up == 0 {
+		return errors.New("Couldn’t create the paste shortcut. Try inserting again.")
+	}
+	defer pasteAPI.release(up)
+	pasteAPI.flags(down, 1<<20) // Command
+	pasteAPI.flags(up, 1<<20)
+	pasteAPI.post(pid, down)
+	pasteAPI.post(pid, up)
 	return nil
 }

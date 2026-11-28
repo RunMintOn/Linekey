@@ -83,8 +83,14 @@ func (p *quickPanel) footer(c *ui.Context) ui.Element {
 			smallText(c, "Inserting…")
 			ui.Box(c).Grow(1)
 			p.panelAction(c, "↵", "Insert", true, true, nil)
-		case p.pasteFailed:
+		case p.needsAccessibility():
 			p.permissionAction(c)
+		case p.insertionErr != nil:
+			p.statusText(c).MinWidth(0).Grow(1)
+			if ok && p.deleteID == nil {
+				p.panelAction(c, "⌥↵", "Copy", false, false, p.copySelected)
+				p.panelAction(c, "↵", "Insert", true, false, p.insert)
+			}
 		case !ok:
 			if p.query != "" {
 				p.panelAction(c, "esc", "Clear search", false, false, p.escape)
@@ -204,10 +210,14 @@ func (p *quickPanel) fieldView(c *ui.Context) {
 				insertion.currentField = current
 			}
 			last := len(insertion.fields) - 1
-			if p.pasteFailed {
+			if p.needsAccessibility() {
 				p.permissionAction(c)
 			} else {
-				ui.Box(c).Grow(1)
+				if p.insertionErr != nil {
+					p.statusText(c).MinWidth(0).Grow(1)
+				} else {
+					ui.Box(c).Grow(1)
+				}
 				if insertion.currentField < last {
 					p.panelAction(c, "↵", "Next field", false, false, func() { advance(insertion.currentField) })
 				}

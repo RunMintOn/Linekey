@@ -2,6 +2,7 @@ package main
 
 import (
 	"encoding/json"
+	"math"
 	"os"
 	"path/filepath"
 
@@ -55,9 +56,9 @@ func (v *Vault) searchCaretWidth() float64 {
 
 func (v *Vault) pasteDelayMS() float64 {
 	if delay, ok := v.config[panelPasteDelayMS].(float64); ok {
-		return delay
+		return min(100, max(0, math.Round(delay)))
 	}
-	return 100
+	return 0
 }
 
 func (v *Vault) switchDatabase(path string) error {

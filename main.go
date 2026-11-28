@@ -74,7 +74,6 @@ func main() {
 		},
 		hide: func() { desktop.panel.Hide() }, invalidate: func() { desktop.panel.Invalidate() },
 		deliver: func(phrase Phrase, content string, done func(error)) {
-			// Both waits in paste let the previous app take focus and read the clipboard.
 			go func() {
 				err := vault.sendSnippet(phrase, content, true)
 				mygo.RunOnMain(func() { done(err) })
@@ -192,9 +191,10 @@ func (d *desktopApp) showPanel() {
 		return
 	}
 	pid := frontmostPID()
-	if pid != int32(os.Getpid()) {
-		d.previous = pid
+	if pid == int32(os.Getpid()) {
+		pid = 0
 	}
+	d.previous = pid
 	display := mygo.Screen.DisplayNearestPoint(mygo.Screen.CursorScreenPoint())
 	w, h := d.panel.Size()
 	d.panel.SetPosition(display.WorkArea.X+(display.WorkArea.Width-w)/2, display.WorkArea.Y+(display.WorkArea.Height-h)/2)

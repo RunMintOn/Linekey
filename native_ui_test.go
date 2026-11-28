@@ -6,6 +6,7 @@ import (
 	"image/png"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -755,6 +756,63 @@ func TestNativeQuickPanelFieldFlowAndPasteStates(t *testing.T) {
 	}
 }
 
+func TestNativeQuickPanelKeepsFieldsAfterPasteTargetChanges(t *testing.T) {
+	v := testVault(t)
+	addSnippet(t, v, "Greeting", "Hello {{input:Name}}", "plain")
+	var submitted []string
+	changed := errPasteTarget
+	p := &quickPanel{vault: v, invalidate: func() {}, deliver: func(_ Phrase, text string, done func(error)) {
+		submitted = append(submitted, text)
+		if len(submitted) == 1 {
+			done(changed)
+		} else {
+			done(nil)
+		}
+	}}
+	old := readClipboardText
+	t.Cleanup(func() { readClipboardText = old })
+	readClipboardText = func() string { return "" }
+	p.prepareToShow()
+	s := ui.NewTester(p.view, 760, 520)
+	s.Key(0, ui.KeyEnter)
+	s.Type("Mei")
+	s.Key(0, ui.KeyEnter)
+	p.prepareToShow()
+	s.Frame()
+	if !s.Focused("Name") || !s.HasText(changed.Error()) {
+		t.Fatal("reopening after a failed paste should show the error and return to the filled field")
+	}
+	saveNativeScreenshot(t, s, "panel-paste-target-changed")
+	s.Key(0, ui.KeyEnter)
+	if !slices.Equal(submitted, []string{"Hello Mei", "Hello Mei"}) {
+		t.Fatalf("retry should insert the same filled snippet, got %q", submitted)
+	}
+}
+
+func TestNativeQuickPanelRetriesSelectedSnippetAfterPasteFailure(t *testing.T) {
+	v := testVault(t)
+	addSnippet(t, v, "Alpha", "First snippet", "plain")
+	addSnippet(t, v, "Zeta", "Selected snippet", "plain")
+	old := readClipboardText
+	t.Cleanup(func() { readClipboardText = old })
+	readClipboardText = func() string { return "" }
+	var submitted []string
+	p := &quickPanel{vault: v, invalidate: func() {}, deliver: func(_ Phrase, text string, done func(error)) {
+		submitted = append(submitted, text)
+		done(errPasteTarget)
+	}}
+	p.prepareToShow()
+	s := ui.NewTester(p.view, 760, 520)
+	s.Key(0, ui.KeyDown)
+	s.Key(0, ui.KeyEnter)
+	p.prepareToShow()
+	s.Frame()
+	s.Key(0, ui.KeyEnter)
+	if !slices.Equal(submitted, []string{"Selected snippet", "Selected snippet"}) {
+		t.Fatalf("reopening should retry the selected snippet, got %q", submitted)
+	}
+}
+
 func TestNativeManagerSettingsSidebarAndFooterPreference(t *testing.T) {
 	v := testVault(t)
 	m := &phraseManager{vault: v, group: "all"}
@@ -828,8 +886,8 @@ func TestNativeQuickPanelPasteDelayPreference(t *testing.T) {
 	clickNative(t, s, "Settings")
 
 	input, ok := s.Find("Delay before paste (ms)")
-	if !ok || v.pasteDelayMS() != 100 {
-		t.Fatal("paste delay should default to 100 ms")
+	if !ok || v.pasteDelayMS() != 0 {
+		t.Fatal("paste delay should default to 0 ms")
 	}
 	s.ClickAt(input.X+20, input.Y+input.H/2)
 	s.Command("selectAll")
@@ -841,8 +899,14 @@ func TestNativeQuickPanelPasteDelayPreference(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got := (&Vault{config: config}).pasteDelayMS(); got != 25 {
+	v.config = config
+	if got := v.pasteDelayMS(); got != 25 {
 		t.Fatalf("reopening settings should keep 25 ms, got %g", got)
+	}
+	s.Command("selectAll")
+	s.Type("0")
+	if v.pasteDelayMS() != 0 {
+		t.Fatal("the optional delay must be able to return to 0 ms")
 	}
 	saveNativeScreenshot(t, s, "manager-paste-delay")
 }

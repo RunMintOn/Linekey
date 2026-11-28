@@ -94,7 +94,7 @@ macOS 的菜单加速键在窗口收到按键之前就可能被主菜单吃掉�
 - `s.Find` / `s.Click` 都取**首个**匹配标签。同一窗口里出现相同文案（例如底栏和字段区都有 `↵`），或者改动布局让某个按钮横向移位时，旧测试会点到另一个元素且仍“通过”前半段。新增控件后先跑相关测试，再用 `s.Find` 的 `X` 或坐标点击确认目标没换。
 - 滑块用 `Press` → `Move` → `Release` 拖动测，`Find(Label)` 拿到的是滑轨矩形；点击/拖动到中点即可断言范围为 1–4 时的 2.5。
 - 渲染时序：状态变化后用 `s.Frame()` 触发一帧；`Tester` 不会自动重排。
-- 测试里替换剪贴板和粘贴边界（本仓库的 `readClipboard`、`writeClipboard`、`pasteContent` 变量），避免动用户剪贴板和焦点。
+- 测试里替换剪贴板和粘贴边界（本仓库的 `readClipboardText`、`writeClipboard`、`pasteContent` 变量），避免动用户剪贴板和焦点。
 
 ## 隐藏窗口自动化（`plugins/automation`）
 

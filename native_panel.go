@@ -64,7 +64,7 @@ type quickPanel struct {
 	permissionButton    ui.Handle
 	status              string
 	failed              bool
-	pasteFailed         bool
+	insertionErr        error
 	pasting             bool
 	pending             *snippetInsertion
 	deleteID            any
@@ -88,13 +88,16 @@ func (p *quickPanel) prepareToShow() {
 		return
 	}
 	p.deleteID = nil
-	if !p.pasteFailed {
+	var preferred any
+	if p.insertionErr == nil {
 		p.feedback(nil, "")
+	} else if row, ok := p.selected(); ok {
+		preferred = row.ID
 	}
 	p.list.Selected = &p.chosen
 	p.locale = p.vault.text("language")
 	p.order = p.vault.text("homeSortOrder")
-	p.reload(nil, 0)
+	p.reload(preferred, 0)
 	p.input.SelectAll()
 }
 
@@ -146,11 +149,15 @@ func (p *quickPanel) selected() (Phrase, bool) {
 
 func (p *quickPanel) feedback(err error, success string) {
 	p.failed = err != nil
-	p.pasteFailed = false
+	p.insertionErr = nil
 	p.status = success
 	if err != nil {
 		p.status = err.Error()
 	}
+}
+
+func (p *quickPanel) needsAccessibility() bool {
+	return errors.Is(p.insertionErr, errAccessibility)
 }
 
 func (p *quickPanel) copy(row Phrase) {
@@ -210,8 +217,8 @@ func (p *quickPanel) deliverPending() {
 	p.deliver(insertion.phrase, text, func(err error) {
 		p.pasting = false
 		p.feedback(err, "")
-		p.pasteFailed = errors.Is(err, errAccessibility)
-		if p.pasteFailed && len(insertion.fields) != 0 {
+		p.insertionErr = err
+		if err != nil && len(insertion.fields) != 0 {
 			p.insertion = insertion
 			insertion.focus[insertion.currentField].Focus()
 		} else if err != nil {
@@ -242,7 +249,7 @@ func (p *quickPanel) view(c *ui.Context) {
 	c.OnWindowShortcut(ui.Cmd, ui.KeyDelete, p.askDelete)
 	panel := ui.Column(c).Fill()
 	hasQuery := strings.TrimSpace(p.query) != ""
-	pinnedFooter := hasQuery || p.pasting || p.pasteFailed
+	pinnedFooter := hasQuery || p.pasting || p.insertionErr != nil
 	footerOpen, footerOpacity := p.footerMotion(c, panel, pinnedFooter)
 	showFooter := footerOpen || footerOpacity > 0
 	panel.Children(func() {
@@ -381,7 +388,7 @@ func (p *quickPanel) searchKey(k ui.TextKey) bool {
 		}
 	case k.Key == ui.KeyTab && (k.Mods == 0 || k.Mods == ui.Shift):
 		action = func() {
-			if p.pasteFailed {
+			if p.needsAccessibility() {
 				p.permissionButton.Focus()
 				return
 			}

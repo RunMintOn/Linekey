@@ -99,10 +99,17 @@ Reopening the panel keeps the current query for the lifetime of the app, focuses
 ### States
 
 - Empty: `No snippets match “…”` plus `Try fewer characters, or clear the search`. Footer swaps to `esc Clear search` and `⌘N New`.
-- Paste permission failure: the footer shows `Couldn’t paste.` and `Grant Accessibility in System Settings`, with a keyboard-accessible `Open Settings` button. Variable forms reopen at the last field with their values intact for retry.
+- Paste permission failure: the footer shows `Couldn’t paste.` and `Grant Accessibility in System Settings`, with a keyboard-accessible `Open Settings` button.
+- Paste blocked before dispatch: the footer shows the error. Reopening keeps the selected snippet when it still matches the search. Variable forms keep their values and return to the last field for any pre-dispatch failure.
 - Inserting: footer shows `Inserting…` and the Insert item is dimmed and inert, so a double press cannot insert twice.
 
 On startup, the app checks its own Accessibility permission. If it is missing, the alert offers `Open System Settings` and `Not Now`. Opening settings goes directly to Accessibility and shows the current app bundle as a draggable item if the user needs to add it. The failed-paste footer opens the same guide. Search and copy remain available while permission is missing.
+
+### Paste delivery
+
+The panel remembers the app in front when it opens. Before sending `⌘V`, Linekey checks that this app is still in front. It sends the shortcut to that process. If the target has changed, the insertion stops and the panel keeps the error for the next time it opens.
+
+Settings → Quick panel → Delay before paste sets an optional 0–100 ms wait after the panel closes. The default is 0 ms. Explicitly saved values carry over. Linekey publishes the snippet to the clipboard just before sending the shortcut. It restores the original clipboard only while it still owns the temporary contents. See the [reliability report](paste-reliability.md) for timing, stress tests and limits.
 
 ### New and Edit
 

@@ -7,8 +7,8 @@
 | 位置 | 原问题 | 现状与原因 |
 |---|---|---|
 | `native_panel_forms.go` `panelAction` | 底栏快捷键字形比标签小，键帽文字被固定高度框垂直居中，与右侧标签不在一条基线上 | 边框和背景移到子 `ui.Row`，字形与标签同为 11px。`TestNativeQuickPanelShortcutAlignment` 比较 `Find` 矩形的 `Y` 和 `H` 锁定 |
-| `native_panel.go` `searchKey`、`permissionAction` | 粘贴权限失败时 Tab 仍被用于移动列表选中，键盘到不了 `Open Settings` | Tab 分支在 `pasteFailed` 时把焦点交给按钮 Handle，见 [MyGo 焦点说明](../mygo-native-ui.md#焦点tab-顺序与基线对齐) |
-| `native_panel.go` `deliverPending` | 变量填完后插入失败会丢表单，重试回到默认值 | Accessibility 失败时恢复 `p.insertion` 并把焦点放回最近字段；`saveEdit` 之外的状态清理改为保留 `pasteFailed`，重呼面板不抹掉提示 |
+| `native_panel.go` `searchKey`、`permissionAction` | 粘贴权限失败时 Tab 仍被用于移动列表选中，键盘到不了 `Open Settings` | Tab 分支在缺少 Accessibility 权限时把焦点交给按钮 Handle，见 [MyGo 焦点说明](../mygo-native-ui.md#焦点tab-顺序与基线对齐) |
+| `native_panel.go` `deliverPending` | 变量填完后插入失败会丢表单，重试回到默认值 | 发送前发生错误时恢复变量表单和最近字段。重开面板时保留粘贴错误 |
 | `native_panel_forms.go` `fieldView` 底栏 | 在第二个字段点 `Next field` 回到第一个 | 用 `insertion.currentField` 记录最近聚焦下标，焦点在按钮上时不再取到 -1 |
 | `native_panel_forms.go` `fieldView` 按键提示 | 最后一个字段按回车会提交，界面只提示 `⌘↵` | 最后一个字段聚焦时显示 `↵ Insert`。换行提示放在多行字段旁，避免按钮获得焦点时底栏的 `Open Settings` 移位 |
 | `native_panel_forms.go` 删除确认底栏 | 在底栏插入 `⇧↵ New line` 会把同一行的 `Open Settings` 和 `Insert` 整体左移，依赖标签点击的测试失去目标 | 随焦点变化的提示改放字段标签行，底栏只留动作 |
@@ -34,7 +34,7 @@
 
 ## 粘贴前等待
 
-Settings → Quick panel → Delay before paste 接受 1–100 ms 的整数，默认 100 ms。改动会保存到 `panelPasteDelayMS`，下次插入生效。`TestNativeQuickPanelPasteDelayPreference` 覆盖默认值、输入和重新加载。`⌘V` 发出后仍等待 100 ms 再恢复剪贴板。
+当时的 Delay before paste 接受 1–100 ms，默认 100 ms。`⌘V` 发出后固定等待 100 ms 再恢复剪贴板。后续修复和桌面复测见[粘贴可靠性报告](paste-reliability.md)。
 
 macOS 15.7.9 上用签名测试版向 Terminal 插入短纯文本。从发送 Enter 到终端收到完整文本的 40 次基线全部成功。中位数 135 ms，P95 155 ms，最大 161 ms。发出 `⌘V` 前的等待中位数约 101 ms。计时终点是终端接收事件，屏幕呈现时间未测。
 
@@ -67,6 +67,6 @@ macOS 15.7.9 上用签名测试版向 Terminal 插入短纯文本。从发送 En
 ## 未验证
 
 - 真实桌面：`⌘.` 唤起、失焦收起、VoiceOver、系统缩放与窗口过场动效。
-- 系统辅助功能授权流程与跨应用粘贴（测试替身 `checkInsertionPermission`、`pasteContent`）。失败重试路径只验证到表单与状态恢复。
+- 系统辅助功能授权引导仍由测试替身覆盖。真实跨应用粘贴见[粘贴可靠性报告](paste-reliability.md)。
 - 变量表单提交后，离屏测试能在「插入中」截到搜索列表，再模拟失败并恢复表单。真机上是否看得到这一帧仍待确认。若能明显看到列表闪一下，再让表单留在原位，只更新底栏状态。
 - 版本参考：MyGo v0.10.0，在 760×520 固定窗口离屏渲染。窗口尺寸不可调，移动端与 RTL 不适用。

@@ -60,7 +60,7 @@ func (d *desktopApp) guideInsertionPermission() error {
 	}
 	if status == permissionflow.Granted {
 		mygo.RunOnMain(func() {
-			if d.quick.pasteFailed {
+			if d.quick.needsAccessibility() {
 				d.quick.feedback(nil, "")
 				d.panel.Invalidate()
 			}

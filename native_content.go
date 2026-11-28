@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"log"
 	"strings"
 
 	"github.com/egoist/mygo/ui/richtext"
@@ -77,7 +78,12 @@ func (v *Vault) sendSnippet(p Phrase, content string, paste bool) error {
 		return err
 	}
 	if p.ID != nil && !p.IsSkill {
-		return v.store.Increment(p.ID)
+		if err := v.store.Increment(p.ID); err != nil {
+			if !paste {
+				return err
+			}
+			log.Printf("recording snippet usage: %v", err)
+		}
 	}
 	return nil
 }
