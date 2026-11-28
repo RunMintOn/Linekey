@@ -77,7 +77,11 @@ has used the new build.
 
 Replacing with the same bundle identifier and signing requirement keeps the
 existing Accessibility grant. A new ad-hoc hash does not; re-add the current
-build in System Settings instead of resetting TCC.
+build in System Settings instead of resetting TCC. An ad-hoc signature's
+designated requirement is its cdhash alone, which `codesign -d -r-` prints as
+`designated => cdhash H"…"`, so every build is a different app to TCC: an update
+always needs its Accessibility entry removed and added again, not only a
+replacement.
 
 The November 2026 replacement installed `~/Applications/Linekey.app` this way.
 Its backup is `~/Applications/.linekey-replacement.xa5wfW/backup/Linekey.app`.

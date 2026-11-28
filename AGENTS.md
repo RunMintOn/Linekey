@@ -7,6 +7,7 @@
 - 管理窗口布局，读[四栏设计与验收](docs/manager/verification.md)。中文对照、自动保存或过期提示，读[中文译文规格](docs/manager/chinese-translation.md)。
 - MyGo 控件、焦点、离屏测试和隐藏窗口，读 [MyGo 原生 UI](docs/mygo-native-ui.md)。
 - 构建、应用标识、签名、替换已安装包及发布，读[构建与测试](docs/build.md)。真实桌面验收先取得许可。
+- 提交或更新 awesome-mygo 收录条目，读[提交到 awesome-mygo](docs/awesome-mygo-listing.md)。
 - 应用和菜单栏图标，读[图标设计](docs/icon-design.md)。更新 README 字标或截图，按[素材生成步骤](scripts/readme/README.md)操作。
 
 ## Agent skills
