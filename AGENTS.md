@@ -8,3 +8,17 @@
 - MyGo 控件、焦点、离屏测试和隐藏窗口，读 [MyGo 原生 UI](docs/mygo-native-ui.md)。
 - 构建、应用标识、签名、替换已安装包及发布，读[构建与测试](docs/build.md)。真实桌面验收先取得许可。
 - 应用和菜单栏图标，读[图标设计](docs/icon-design.md)。更新 README 字标或截图，按[素材生成步骤](scripts/readme/README.md)操作。
+
+## Agent skills
+
+### Issue tracker
+
+Issues and specs live as markdown files under `.scratch/<feature-slug>/`. See `docs/agents/issue-tracker.md`.
+
+### Triage labels
+
+Five canonical roles, label strings equal to role names. See `docs/agents/triage-labels.md`.
+
+### Domain docs
+
+Single-context layout with a root `GLOSSARY.md` and `docs/adr/`. See `docs/agents/domain.md`.
